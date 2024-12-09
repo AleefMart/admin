@@ -234,6 +234,59 @@
                                 <img src="{{ asset('/public/assets/admin/img/loyalty.png') }}" alt=""
                                     class="card-header-icon align-self-center mr-1">
                                 <span>
+                                    {{ translate('Customer_COIN_EARN_Settings') }}
+                                </span>
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="py-2">
+                                <div class="row g-3 align-items-end">
+                                    <div class="col-sm-6 col-lg-4">
+                                        <div class="form-group mb-0">
+                                            <label class="input-label" for="minimum_transfer_point">
+                                                {{ translate('Daily_Coin_Limit') }}
+                                            </label>
+                                            <input required id="daily_coin_limit" type="number" class="form-control"
+                                                name="daily_coin_limit" min="1"
+                                                value="{{ $data['daily_coin_limit'] ?? 0 }}">
+                                        </div>
+                                    </div>
+
+                                    <div class="col-sm-6 col-lg-4">
+                                        <div class="form-group mb-0">
+                                            <label class="input-label" for="pro_point">
+                                                {{ translate('Pro Account Point Need') }}
+                                            </label>
+                                            <input required id="pro_point" type="number" class="form-control"
+                                                name="pro_point"
+                                                value="{{ $data['pro_point'] ?? 0 }}">
+                                        </div>
+                                    </div>
+                                    <div class="col-sm-6 col-lg-4">
+                                        <div class="form-group mb-0">
+                                            <label class="input-label" for="minimum_transfer_point">
+                                                {{ translate('Store For Pro Account') }}
+                                            </label>
+                                            
+                                            <select name="pro_store_id" class="form-control __form-control">
+                                                <option> Select Store</option>
+                                                @foreach($stores as $store)
+                                                    <option @selected($store->id == $data['pro_store_id'])  value="{{$store->id}}"> {{$store->name}}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card mt-2">
+                        <div class="card-header card-header-shadow">
+                            <h5 class="card-title">
+                                <img src="{{ asset('/public/assets/admin/img/loyalty.png') }}" alt=""
+                                    class="card-header-icon align-self-center mr-1">
+                                <span>
                                     {{ translate('Customer_Loyalty_Point_Settings') }}
                                 </span>
                             </h5>
@@ -278,7 +331,6 @@
                                                 value="{{ $data['loyalty_point_minimum_point'] ?? '0' }}">
                                         </div>
                                     </div>
-
 
                                 </div>
                             </div>

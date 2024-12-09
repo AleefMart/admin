@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Auth;
 
+use App\CentralLogics\CustomerLogic;
 use App\Models\Cart;
 use App\Models\ExternalConfiguration;
 use App\Models\User;
@@ -16,11 +17,15 @@ use App\Mail\EmailVerification;
 use App\Mail\LoginVerification;
 use App\Models\BusinessSetting;
 use App\CentralLogics\SMS_module;
+use App\Enums\Customer\Coin\TransactionTypeEnum;
 use App\Models\WalletTransaction;
 use App\Models\EmailVerifications;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
+use App\Models\CoinSetup;
+use App\Services\CoinService;
+use Exception;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Modules\Gateways\Traits\SmsGateway;
@@ -432,6 +437,10 @@ class CustomerAuthController extends Controller
         if ($validator->fails()) {
             return response()->json(['errors' => Helpers::error_processor($validator)], 403);
         }
+
+    try{
+        
+        DB::beginTransaction();
         $ref_by= null ;
         //Save point to refeer
         if ($request->ref_code) {
@@ -598,6 +607,23 @@ class CustomerAuthController extends Controller
         if($user->email){
             $user_email = $user->email;
         }
+
+        // Sign Up COIN ADD
+        app(CoinService::class,[
+           'userId' => $user->id,
+           'transactionTypeEnum'  => TransactionTypeEnum::SIGNUP_ACTION
+        ])->insertPoint();
+
+        DB::commit();
+
+    }catch(Exception $ex)
+    {
+        DB::rollBack();
+        logs()->error($ex);
+
+        return response()->json(['error' => true,'message' => 'something went wrong on server'],500);
+    }
+
 
         return response()->json(['token' => $token, 'is_phone_verified'=>$phone, 'is_email_verified'=>$mail, 'is_personal_info' => 1, 'is_exist_user' =>null, 'login_type' => 'manual', 'email' => $user_email], 200);
     }
@@ -1312,5 +1338,4 @@ class CustomerAuthController extends Controller
             'errors' => $errors
         ], 403);
     }
-
 }

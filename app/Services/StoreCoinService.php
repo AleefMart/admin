@@ -1,0 +1,90 @@
+<?php
+namespace App\Services;
+
+use App\Enums\Customer\Coin\TransactionTypeEnum;
+use App\Enums\Store\StoreCoinActionEnum;
+use App\Models\LoyaltyPointTransaction;
+use App\Models\Store;
+use App\Models\StoreCoinTransaction;
+
+class StoreCoinService 
+{
+
+    private array $storeAction;
+    private int $storeId;
+    private int $debit = 0;
+    private int $credit = 0;
+    private int $current_coin  = 0;
+    private Store $store;
+    public function __construct()
+    {
+        $this->storeAction = StoreCoinActionEnum::getStoreCoinAction(); 
+    }
+
+    private function isItStoreAction($type)
+    {
+        return in_array($type,$this->storeAction);
+    }
+
+    public function setStore($storeId)
+    {
+        $this->store  = Store::findOrFail($storeId);
+        $this->current_coin = $this->store->coin;
+    }
+
+    public function setCurrentBalance()
+    {
+        if($this->credit > 0){
+            $this->current_coin += $this->credit;
+        }else if($this->debit > 0){
+            $this->current_coin -= $this->debit;
+        }
+
+    }
+
+    public function setCredit($amount)
+    {
+        $this->credit = $amount;
+    }
+
+    public function setDebit($amount)
+    {
+        $this->debit  = $amount;
+    }
+
+
+    private function createStoreCoinTransaction(StoreCoinActionEnum $action,int $userId = null, array $payload = []) {
+        
+        $storeCoinTransaction = new StoreCoinTransaction;
+        
+        $this->setCurrentBalance();
+
+        $storeCoinTransaction->store_id = $this->store->id;
+        $storeCoinTransaction->vendor_id = $this->store->vendor_id;
+        $storeCoinTransaction->user_id = $userId;
+        $storeCoinTransaction->debit = $this->debit;
+        $storeCoinTransaction->credit = $this->credit;
+        $storeCoinTransaction->current_coin = $this->current_coin;
+        $storeCoinTransaction->action = $action->value;
+        $storeCoinTransaction->payload = $payload;
+
+        $result = $storeCoinTransaction->save();
+        $this->store->coin  = $this->current_coin;
+        $this->store->save();
+        return $result;
+    }
+
+    public function debitPointFromUserAction(LoyaltyPointTransaction $loyalty) : bool
+    {
+            if(!$this->isItStoreAction($loyalty->transaction_type)){
+                info("Store action enum not match with Transaction Enum {$loyalty->transaction_type}");
+                return false;
+            } 
+
+            $this->setStore($loyalty->payload['store_id']);
+            $this->setDebit($loyalty->credit); // customer credit point will be deducted from store balance
+           return $this->createStoreCoinTransaction(StoreCoinActionEnum::from($loyalty->transaction_type),$loyalty->user_id);
+            
+    }
+    
+}

@@ -77,11 +77,19 @@ class ItemController extends Controller
             'description.*' => 'max:1000',
             'description.0' => 'required',
             'discount' => 'required|numeric|min:0',
+            'coin' => 'required|numeric|min:1',
+            'affiliate_commission_rate' => 'required_if:is_affiliate,1|nullable|numeric|min:0',
+            'affiliate_expires' => 'nullable|date|after:today',
         ], [
             'name.0.required' => translate('messages.item_default_name_required'),
             'description.0.required' => translate('messages.item_default_description_required'),
             'category_id.required' => translate('messages.category_required'),
             'description.*.max' => translate('messages.description_length_warning'),
+            'coin.required' => translate('User Purchase Coin Value required for item'),
+            'affiliate_commission_rate.required_if' => 'The affiliate commission rate is required when the affiliate program is enabled.',
+            'affiliate_expires.date' => 'The affiliate expiration must be a valid date.',
+            'affiliate_expires.after' => 'The affiliate expiration date must be in the future.',
+
         ]);
 
         if ($request['discount_type'] == 'percent') {
@@ -236,6 +244,13 @@ class ItemController extends Controller
 
         $food = new Item;
         $food->name = $request->name[array_search('default', $request->lang)];
+        $food->coin = $request->coin;
+        if($request->is_affiliate == 1)
+        {
+            $food->is_affiliate = 1 ;
+            $food->affiliate_expires_at = $request->affiliate_expires_at ?? null;
+            $food->affiliate_commission_rate = $request->affiliate_commission_rate ?? 0;
+        }
 
         $category = [];
         if ($request->category_id != null) {
@@ -509,11 +524,18 @@ class ItemController extends Controller
             'description.*' => 'max:1000',
             'description.0' => 'required',
             'discount' => 'required|numeric|min:0',
+            'coin' => 'required|numeric|min:1',
+            'affiliate_commission_rate' => 'required_if:is_affiliate,1|nullable|numeric|min:0',
+            'affiliate_expires' => 'nullable|date|after:today',
         ], [
             'name.0.required' => translate('messages.item_default_name_required'),
             'description.0.required' => translate('messages.item_default_description_required'),
             'category_id.required' => translate('messages.category_required'),
             'description.*.max' => translate('messages.description_length_warning'),
+            'coin.required' => translate('User Purchase Coin Value required for item'),
+            'affiliate_commission_rate.required_if' => 'The affiliate commission rate is required when the affiliate program is enabled.',
+            'affiliate_expires.date' => 'The affiliate expiration must be a valid date.',
+            'affiliate_expires.after' => 'The affiliate expiration date must be in the future.',
         ]);
 
         if ($request['discount_type'] == 'percent') {
@@ -582,6 +604,10 @@ class ItemController extends Controller
 
         $p = Item::find($id);
         $p->name = $request->name[array_search('default', $request->lang)];
+        $p->coin  = $request->coin;
+        $p->is_affiliate = $request->is_affiliate ?? 0;
+        $p->affiliate_expires_at = $request->affiliate_expires_at ?? null;
+        $p->affiliate_commission_rate = $request->affiliate_commission_rate ?? 0;
 
         $category = [];
         if ($request->category_id != null) {

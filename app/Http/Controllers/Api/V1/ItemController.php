@@ -18,7 +18,9 @@ use App\CentralLogics\StoreLogic;
 use Illuminate\Support\Facades\DB;
 use App\CentralLogics\ProductLogic;
 use App\CentralLogics\CategoryLogic;
+use App\Enums\Customer\Coin\TransactionTypeEnum;
 use App\Http\Controllers\Controller;
+use App\Services\CoinService;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
 
@@ -655,6 +657,29 @@ class ItemController extends Controller
         $item->avg_rating = ProductLogic::get_avg_rating(json_decode($item->rating, true));
         $item->save();
         $item->increment('rating_count');
+
+        $coinService = app(CoinService::class,[
+            'userId' => $review->user_id,
+            'transactionTypeEnum'  => TransactionTypeEnum::RATING_ACTION,
+            'payload' => [
+                'id' => $item->id,
+            ]
+         ]);
+
+        $coinService->storeLoyaltyPointWithCheck();
+
+        if(!empty(trim($review->comment)))
+        {
+            $coinService = app(CoinService::class,[
+                'userId' => $review->user_id,
+                'transactionTypeEnum'  => TransactionTypeEnum::REVIEW_ACTION,
+                'payload' => [
+                    'id' => $item->id,
+                ]
+             ]);
+    
+            $coinService->storeLoyaltyPointWithCheck();
+        }
 
         return response()->json(['message' => translate('messages.review_submited_successfully')], 200);
     }

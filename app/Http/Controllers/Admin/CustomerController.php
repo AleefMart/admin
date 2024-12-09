@@ -409,6 +409,9 @@ class CustomerController extends Controller
             'add_fund_bonus'=>'nullable|numeric|max:100|min:0',
             'loyalty_point_exchange_rate'=>'nullable|numeric',
             'ref_earning_exchange_rate'=>'nullable|numeric',
+            'pro_store_id' => 'required|exists:stores,id',
+            'daily_coin_limit' => 'required',
+            'pro_point' => 'required|integer'
         ]);
         Helpers::businessUpdateOrInsert(['key' => 'customer_verification'], [
             'value' => $request['customer_verification_status']??0
@@ -436,6 +439,15 @@ class CustomerController extends Controller
         ]);
         Helpers::businessUpdateOrInsert(['key' => 'loyalty_point_minimum_point'], [
             'value' => $request['minimun_transfer_point']??0
+        ]);
+        Helpers::businessUpdateOrInsert(['key' => 'daily_coin_limit'], [
+            'value' => $request['daily_coin_limit'] ?? 0
+        ]);
+        Helpers::businessUpdateOrInsert(['key' => 'pro_point'], [
+            'value' => $request['pro_point'] ?? 0
+        ]);
+        Helpers::businessUpdateOrInsert(['key' => 'pro_store_id'], [
+            'value' => $request['pro_store_id'] ?? null
         ]);
         Helpers::businessUpdateOrInsert(['key' => 'add_fund_status'], [
             'value' => $request['add_fund_status']??0

@@ -12,7 +12,8 @@ class LoyaltyPointTransaction extends Model
         'credit' => 'float',
         'debit' => 'float',
         'balance'=>'float',
-        'reference'=>'string'
+        'reference' => 'string',
+        'payload' => 'array'
     ];
 
     /**

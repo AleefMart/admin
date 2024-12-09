@@ -61,9 +61,17 @@ class BusinessSettingsController extends Controller
                 ->orWhere('key', 'like', 'add_fund_status%')
                 ->orWhere('key', 'like', 'customer_%')
                 ->orWhere('key', 'like', 'new_customer_discount_%')
-                ->orWhere('key', 'like', 'ref_earning_%')->get();
+            ->orWhere('key', 'like', 'ref_earning_%')
+            ->orWhere('key', 'like', 'daily_coin_%')
+            ->orWhere('key', 'like', 'pro_%')
+            ->get();
             $data = array_column($data->toArray(), 'value', 'key');
-            return view('admin-views.business-settings.customer-index', compact('data'));
+
+            $stores = Store::query()
+                        ->select('id','name')
+                        ->get();
+
+            return view('admin-views.business-settings.customer-index', compact('data','stores'));
         } else if ($tab == 'deliveryman') {
             return view('admin-views.business-settings.deliveryman-index');
         } else if ($tab == 'order') {
@@ -7620,5 +7628,4 @@ class BusinessSettingsController extends Controller
         Toastr::success(translate('messages.Notification_settings_updated'));
         return back();
     }
-
 }

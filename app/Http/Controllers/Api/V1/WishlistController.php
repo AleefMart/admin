@@ -3,8 +3,10 @@
 namespace App\Http\Controllers\Api\V1;
 
 use App\CentralLogics\Helpers;
+use App\Enums\Customer\Coin\TransactionTypeEnum;
 use App\Http\Controllers\Controller;
 use App\Models\Wishlist;
+use App\Services\CoinService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Validator;
 
@@ -34,6 +36,20 @@ class WishlistController extends Controller
             $wishlist->item_id = $request->item_id;
             $wishlist->store_id = $request->store_id;
             $wishlist->save();
+
+            $action = $request->store_id ? TransactionTypeEnum::STORE_WISH_ACTION : TransactionTypeEnum::PRODUCT_WISH_ACTION;
+            $payloadId = $request->item_id ?? $request->store_id;
+
+            $coinService = app(CoinService::class,[
+                'userId' => $wishlist->user_id,
+                'transactionTypeEnum'  => $action,
+                'payload' => [
+                    'id' => (int) $payloadId,
+                ]
+             ]);
+
+             $coinService->storeLoyaltyPointWithCheck();
+    
             return response()->json(['message' => translate('messages.added_successfully')], 200);
         }
 

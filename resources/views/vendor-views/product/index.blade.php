@@ -8,6 +8,16 @@
 @endpush
 
 @section('content')
+<style>
+.showAffiliate {
+    display: none;
+}
+
+/* Show elements when the visible class is added */
+.showAffiliate.visible {
+    display: block;
+}
+</style>
 @php($module_type = \App\CentralLogics\Helpers::get_store_data()->module->module_type)
     <div class="content container-fluid">
         <!-- Page Header -->
@@ -146,6 +156,61 @@
                                             accept=".jpg, .png, .webp , .jpeg, .gif, .bmp, .tif, .tiff|image/*" required>
                                     <label class="custom-file-label" for="customFileEg1">{{translate('messages.choose_file')}}</label>
                                 </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-12">
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title">
+                                <span class="card-header-icon">
+                                    <i class="tio-dollar-outlined"></i>
+                                </span>
+                                <span> {{translate('coin_details')}} </span>
+                            </h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row g-2">
+                            
+                                <div class="col-sm-6 col-lg-4">
+                                    <div class="form-group mb-0">
+                                        <label class="input-label" for="exampleFormControlInput1">{{translate('messages.customer get coin after order')}}</label>
+                                        <input type="number" value="1" name="coin" class="form-control"
+                                        placeholder="enter coin amount, Ex: 10 or 100"  required>
+                                    </div>
+                                </div>
+
+
+                                <div class="col-sm-6 col-lg-4 showAffiliate">
+
+                                    <div class="form-group mb-0">
+                                        <label class="input-label" for="exampleFormControlInput1">{{translate('messages.affiliate comission rate')}} %</label>
+                                            <input type="number" value="" name="affiliate_commission_rate" class="form-control"
+                                                    placeholder="{{ translate('messages.Ex:') }} 10.5">
+                                    </div>
+                                </div>
+
+                                <div class="col-sm-6 col-lg-4 showAffiliate">
+                                    <div class="form-group mb-0">
+                                        <label class="input-label" for="exampleFormControlInput1">{{translate('messages.affiliate expires')}}</label>
+                                            <input type="date" value="" name="affiliate_expires_at" class="form-control"
+                                                    placeholder="">
+                                    </div>
+                                </div>
+
+                                <div class="col-sm-6 col-lg-4 ">
+                                    
+                                    <div class="form-check mb-0 p-6">
+                                        <input @checked(false) class="form-check-input" name="is_affiliate" type="checkbox" value="1" id="enableAffiliateCheckbox">
+                                        <label class="form-check-label" for="enableAffiliateCheckbox">
+                                            Enable Affiliate Program
+                                        </label>
+                                    </div>
+                                </div>
+                                
+                                </div>
+                                
                             </div>
                         </div>
                     </div>
@@ -561,6 +626,26 @@
     "use strict";
 
     mod_type="{{ $module_type }}";
+
+    document.addEventListener('DOMContentLoaded', function() {
+            const checkbox = document.getElementById('enableAffiliateCheckbox');
+            const affiliateFields = document.querySelectorAll('.showAffiliate');
+
+            // Function to toggle visibility based on checkbox state
+            const toggleAffiliateFields = () => {
+                affiliateFields.forEach(field => {
+                    if (checkbox.checked) {
+                        field.classList.add('visible');
+                    } else {
+                        field.classList.remove('visible');
+                    }
+                });
+            };
+            // Initial state check on page load
+            toggleAffiliateFields();
+            // Add event listener for changes
+            checkbox.addEventListener('change', toggleAffiliateFields);
+    });
 
     $(document).ready(function() {
         $("#add_new_option_button").click(function(e) {

@@ -102,6 +102,14 @@
                         </li>
                     @endif
                     @if (\App\CentralLogics\Helpers::module_permission_check('settings'))
+
+                        <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/business-settings/coin-setup*') ? 'active' : '' }}">
+                            <a class="nav-link " href="{{ route('admin.business-settings.coin-setup') }}"
+                            title="{{ translate('messages.coin_setup') }}">
+                                <span class="tio-settings nav-icon"></span>
+                                <span class="text-truncate">{{ translate('messages.coin_setup') }}</span>
+                            </a>
+                        </li>
                         <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/business-settings/business-setup*') || Request::is('admin/business-settings/language*') ? 'active' : '' }}">
                             <a class="nav-link " href="{{ route('admin.business-settings.business-setup') }}"
                                title="{{ translate('messages.business_setup') }}">
