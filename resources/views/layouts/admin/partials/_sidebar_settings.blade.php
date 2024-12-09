@@ -110,6 +110,15 @@
                                 <span class="text-truncate">{{ translate('messages.coin_setup') }}</span>
                             </a>
                         </li>
+
+                        <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/business-settings/level-point*') ? 'active' : '' }}">
+                            <a class="nav-link " href="{{ route('admin.business-settings.level-point') }}"
+                            title="{{ translate('messages.level-point') }}">
+                                <span class="tio-settings nav-icon"></span>
+                                <span class="text-truncate">{{ translate('messages.level_point') }}</span>
+                            </a>
+                        </li>
+
                         <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/business-settings/business-setup*') || Request::is('admin/business-settings/language*') ? 'active' : '' }}">
                             <a class="nav-link " href="{{ route('admin.business-settings.business-setup') }}"
                                title="{{ translate('messages.business_setup') }}">

@@ -2,12 +2,13 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\CoinSetupRequest;
 use App\Models\CoinSetup;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
 
-class CoinSetupController
+class CoinSetupController extends Controller
 {
 
 

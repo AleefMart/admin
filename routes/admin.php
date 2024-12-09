@@ -290,6 +290,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('react-setup', 'BusinessSettingsController@react_setup')->name('react-setup');
             Route::get('coin-setup', 'CoinSetupController@index')->name('coin-setup');
             Route::post('coin-setup-update', 'CoinSetupController@update')->name('coin-setup-update');
+            Route::get('level-point', 'LevelPointController@index')->name('level-point');
+            Route::post('level-point/update', 'LevelPointController@update')->name('level-point-update');
             Route::post('react-update', 'BusinessSettingsController@react_update')->name('react-update');
             Route::post('update-setup', 'BusinessSettingsController@business_setup')->name('update-setup');
             Route::post('update-landing-setup', 'BusinessSettingsController@landing_page_settings_update')->name('update-landing-setup');

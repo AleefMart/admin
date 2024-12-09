@@ -12,13 +12,10 @@
         <div class="page-header">
             <div class="row align-items-center">
                 <div class="col-sm mb-sm-0">
-                    <h1 class="page-header-title">{{translate('React Site Setup')}}</h1>
+                    <h1 class="page-header-title">{{translate('Website Action Coin Setup')}}</h1>
                 </div>
             </div>
         </div>
-        @php($react_setup=\App\Models\BusinessSetting::where(['key'=>'react_setup'])->first())
-        @php($react_setup=$react_setup?json_decode($react_setup->value, true):null)
-
         <!-- End Page Header -->
         <div class="card">
 
