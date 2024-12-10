@@ -23,8 +23,11 @@ class CartController extends Controller
         }
         $user_id = $request->user ? $request->user->id : $request['guest_id'];
         $is_guest = $request->user ? 0 : 1;
+
+        
         $carts = Cart::where('user_id', $user_id)->where('is_guest',$is_guest)->where('module_id',$request->header('moduleId'))->get()
         ->map(function ($data) {
+           
             $data->add_on_ids = json_decode($data->add_on_ids,true);
             $data->add_on_qtys = json_decode($data->add_on_qtys,true);
             $data->variation = json_decode($data->variation,true);
@@ -93,7 +96,8 @@ class CartController extends Controller
         $cart->add_on_ids = isset($request->add_on_ids)?json_encode($request->add_on_ids):json_encode([]);
         $cart->add_on_qtys = isset($request->add_on_qtys)?json_encode($request->add_on_qtys):json_encode([]);
         $cart->item_type = $request->model;
-        $cart->price = $request->price;
+        $cart->price = $item->price;
+        $cart->coin = $request->quantity * ($item->coin ?? 0);
         $cart->quantity = $request->quantity;
         $cart->variation = isset($request->variation)?json_encode($request->variation):json_encode([]);
         $cart->save();
@@ -144,6 +148,7 @@ class CartController extends Controller
         $cart->add_on_qtys = isset($request->add_on_qtys)?json_encode($request->add_on_qtys):$cart->add_on_qtys;
         $cart->price = $request->price;
         $cart->quantity = $request->quantity;
+        $cart->coin = $request->quantity * ($item->coin ?? 0);
         $cart->variation = isset($request->variation)?json_encode($request->variation):$cart->variation;
         $cart->save();
 

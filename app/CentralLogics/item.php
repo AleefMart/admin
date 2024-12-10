@@ -27,7 +27,7 @@ class ProductLogic
         ->first();
     }
 
-    public static function get_latest_products($zone_id, $limit, $offset, $store_id, $category_id, $type, $min=false, $max=false, $product_id=null)
+    public static function get_latest_products($zone_id, $limit, $offset, $store_id, $category_id, $type, $min=false, $max=false, $product_id=null,$is_affiliate = 0)
     {
 
         $latest_items_default_status = 1;
@@ -48,6 +48,9 @@ class ProductLogic
         })
         ->when(isset($product_id), function($q)use($product_id){
             $q->where('id', '!=', $product_id);
+        })
+        ->when($is_affiliate == true, function($q) use($is_affiliate){
+            $q->where('is_affiliate', 1);
         })
         ->whereHas('module.zones', function($query)use($zone_id){
             $query->whereIn('zones.id', json_decode($zone_id, true));

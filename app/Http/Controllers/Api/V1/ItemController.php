@@ -52,8 +52,9 @@ class ItemController extends Controller
         $product_id = $request->query('product_id')??null;
         $min = $request->query('min_price');
         $max = $request->query('max_price');
+        $isAffiliate = $request->query('is_affiliate',0);
 
-        $items = ProductLogic::get_latest_products($zone_id, $request['limit'], $request['offset'], $request['store_id'], $request['category_id'], $type,$min,$max,$product_id);
+        $items = ProductLogic::get_latest_products($zone_id, $request['limit'], $request['offset'], $request['store_id'], $request['category_id'], $type,$min,$max,$product_id,$isAffiliate);
         $items['categories'] = $items['categories'];
         $items['products'] = Helpers::product_data_formatting($items['products'], true, false, app()->getLocale());
         return response()->json($items, 200);

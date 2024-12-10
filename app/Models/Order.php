@@ -5,6 +5,7 @@ namespace App\Models;
 use App\CentralLogics\Helpers;
 use Carbon\Carbon;
 use App\Scopes\ZoneScope;
+use App\Services\OrderService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Traits\ReportFilter;
@@ -47,6 +48,19 @@ class Order extends Model
     ];
 
     protected $appends = ['module_type','order_attachment_full_url','order_proof_full_url'];
+
+    protected static function boot()
+    {
+        parent::boot();
+
+        static::updated(function ($order) {
+
+            if ($order->wasChanged('order_status') && $order->order_status == 'delivered') {
+                $orderService = new OrderService($order);
+                $orderService->setLoyaltyPointFromStoreAfterOrderDelivered();
+            }
+        });
+    }
 
     public function getOrderAttachmentFullUrlAttribute(){
         $images = [];
@@ -326,9 +340,5 @@ class Order extends Model
     public function storage()
     {
         return $this->morphMany(Storage::class, 'data');
-    }
-    protected static function boot()
-    {
-        parent::boot();
     }
 }

@@ -81,7 +81,7 @@ class CustomerLogic
         return false;
     }
 
-    public static function create_loyalty_point_transaction($user_id, $referance, $amount, $transaction_type)
+    public static function create_loyalty_point_transaction($user_id, $reference, $amount, $transaction_type)
     {
         $transactionTypeEnum = null;
 
@@ -95,7 +95,7 @@ class CustomerLogic
             'transactionTypeEnum'  =>  $transactionTypeEnum,
          ]);
 
-        return $coinService->createLoyaltyPointTransaction(referance: $referance, amount:  $amount);
+        return $coinService->createLoyaltyPointTransaction(reference: $reference, amount: $amount);
     }
 
     public static function calculate_wallet_bonus($add_amount)

@@ -5,6 +5,7 @@
 @section('content')
     <?php
     $deliverman_tips = 0;
+    $total_reward_point = 0;
     $campaign_order = isset($order?->details[0]?->item_campaign_id )  ? true : false;
     $reasons=\App\Models\OrderCancelReason::where('status', 1)->where('user_type' ,'admin' )->get();
     $parcel_order = $order->order_type == 'parcel' ? true : false;
@@ -495,6 +496,7 @@
                                             @if ($order->store && $order->store->module->module_type == 'food')
                                                 <th class="border-0">{{ translate('messages.addons') }}</th>
                                             @endif
+                                            <th class="text-right  border-0">{{ translate('messages.reward_point') }}</th>
                                             <th class="text-right  border-0">{{ translate('messages.price') }}</th>
                                         </tr>
                                     </thead>
@@ -625,6 +627,13 @@
                                                             </div>
                                                         </td>
                                                     @endif
+                                                 
+                                                    <td class="text-right">
+                                                        <div style="color:tomato;font-weight:bold">
+                                                            🙂 {{$detail['coin'] ?? 0}}
+                                                        </div>
+                                                    </td>
+
                                                     <td class="text-right">
                                                         <div>
                                                             @php($amount = $detail['price'] * $detail['quantity'])
@@ -774,6 +783,8 @@
                                                 @php($store_discount_amount += $detail['discount_on_item'] * $detail['quantity'])
                                                 <!-- End Media -->
                                             @endif
+
+                                            @php($total_reward_point += ($detail->coin?? 0))
                                         @endforeach
                                     </tbody>
                                 </table>
@@ -841,7 +852,13 @@
                         <div class="row justify-content-md-end mb-3 mt-4 mx-0">
                             <div class="col-md-9 col-lg-8">
                                 <dl class="row text-right">
+                                    <dt class="col-6">{{ translate('messages.total_reward_point') }}:</dt>
+                                    <dd class="col-6" style="color: tomato;font-weight:bold">
+                                        🙂 {{$total_reward_point}}
+                                    </dd>
                                     @if (!$parcel_order)
+
+                               
                                         <dt class="col-6">{{ translate('messages.items_price') }}:</dt>
                                         <dd class="col-6">
                                             {{ \App\CentralLogics\Helpers::format_currency($product_price) }}</dd>

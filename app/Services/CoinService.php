@@ -80,7 +80,7 @@ class CoinService
     {
         switch ($this->transactionTypeEnum->value) {
             case TransactionTypeEnum::ORDER_PLACE->value:
-                $this->creditPoint = (int) ($this->coinAmount * $this->businessSettings['loyalty_point_item_purchase_point'] / 100);
+                $this->creditPoint = $this->coinAmount;
                 break;
             case TransactionTypeEnum::SIGNUP_ACTION->value:
                 $this->creditPoint = $this->coinAmount;
@@ -127,10 +127,10 @@ class CoinService
     {
         // daily limit check only for website action , otherwise it returns true
 
-        if(!in_array($this->transactionTypeEnum->value,TransactionTypeEnum::websiteAction())) return true;
+        if (!in_array($this->transactionTypeEnum->value, TransactionTypeEnum::websiteAction())) return false;
 
         $dailyLimit = (int) $this->businessSettings['daily_coin_limit'] ?? 0;
-        if($dailyLimit == 0) return true;
+        if ($dailyLimit == 0) return false;
 
         return $this->todayUserPoint >= $dailyLimit;
     }

@@ -642,6 +642,7 @@ class OrderController extends Controller
                                 'item_campaign_id' => $c['item_id'],
                                 'item_details' => json_encode($product),
                                 'quantity' => $c['quantity'],
+                                'coin' => $c['coin'],
                                 'price' => round($price, config('round_up_to_digit')),
                                 'tax_amount' => Helpers::tax_calculate($product, $price),
                                 'discount_on_item' => Helpers::product_discount_calculate($product, $price, $store)['discount_amount'],
@@ -690,6 +691,7 @@ class OrderController extends Controller
                                 'item_campaign_id' => $c['item_id'],
                                 'item_details' => json_encode($product),
                                 'quantity' => $c['quantity'],
+                                'coin' => $c['coin'],
                                 'price' => $price,
                                 'tax_amount' => Helpers::tax_calculate($product, $price),
                                 'discount_on_item' => Helpers::product_discount_calculate($product, $price, $store)['discount_amount'],
@@ -764,6 +766,7 @@ class OrderController extends Controller
                                 'item_campaign_id' => null,
                                 'item_details' => json_encode($product),
                                 'quantity' => $c['quantity'],
+                                'coin' => $c['coin'],
                                 'price' => round($price, config('round_up_to_digit')),
                                 'tax_amount' => round(Helpers::tax_calculate($product, $price), config('round_up_to_digit')),
                                 'discount_on_item' => $product_discount['discount_amount'],
@@ -819,6 +822,7 @@ class OrderController extends Controller
                                 'item_campaign_id' => null,
                                 'item_details' => json_encode($product),
                                 'quantity' => $c['quantity'],
+                                'coin' => $c['coin'],
                                 'price' => round($price, config('round_up_to_digit')),
                                 'tax_amount' => round(Helpers::tax_calculate($product, $price), config('round_up_to_digit')),
                                 'discount_on_item' => $product_discount['discount_amount'],
@@ -1023,6 +1027,9 @@ class OrderController extends Controller
             if($order->is_guest  == 0 && $order->user_id ){
                 $this->createCashBackHistory($order->order_amount, $order->user_id,$order->id);
             }
+
+            // Affiliate and other Point Distribute here ....... 
+            
 
             DB::commit();
 

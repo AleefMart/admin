@@ -303,6 +303,7 @@ class Helpers
                 $item['is_basic'] =  (int) $item->pharmacy_item_details?->is_basic ?? 0;
                 $item['is_prescription_required'] =  (int) $item->pharmacy_item_details?->is_prescription_required ?? 0;
                 $item['halal_tag_status'] =  (int) $item->store->storeConfig?->halal_tag_status??0;
+                $item['coin'] = (int) $item->coin;
 
                 $item->store['self_delivery_system'] = (int) $item->store->sub_self_delivery;
 
@@ -4360,4 +4361,3 @@ class Helpers
         }
     }
 }
-
