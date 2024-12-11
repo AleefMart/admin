@@ -49,7 +49,7 @@ class ProductLogic
         ->when(isset($product_id), function($q)use($product_id){
             $q->where('id', '!=', $product_id);
         })
-        ->when($is_affiliate == true, function($q) use($is_affiliate){
+            ->when($is_affiliate == true, function ($q) {
             $q->where('is_affiliate', 1);
         })
         ->whereHas('module.zones', function($query)use($zone_id){
@@ -269,6 +269,9 @@ class ProductLogic
         ->when($filter && in_array('popular',$filter),function ($qurey){
             $qurey->popular();
         })
+            ->when($filter && in_array('affiliate', $filter), function ($qurey) {
+                $qurey->affiliated();
+            })
         ->when($filter && in_array('high',$filter),function ($qurey){
             $qurey->orderBy('price', 'desc');
         })
@@ -781,6 +784,9 @@ class ProductLogic
             ->when($filter && in_array('top_rated',$filter),function ($qurey){
                 $qurey->withCount('reviews')->orderBy('reviews_count','desc');
             })
+            ->when($filter && in_array('affiliate', $filter), function ($qurey) {
+                $qurey->affiliated();
+            })
             ->when($filter && in_array('popular',$filter),function ($qurey){
                 $qurey->popular();
             })
@@ -890,6 +896,9 @@ class ProductLogic
                 ->when($filter && in_array('top_rated',$filter),function ($qurey){
                     return $qurey->withCount('reviews')->orderBy('reviews_count','desc');
                 })
+            ->when($filter && in_array('affiliate', $filter), function ($qurey) {
+                $qurey->affiliated();
+            })
                 ->when($filter && in_array('popular',$filter),function ($qurey){
                     return $qurey->popular();
                 })

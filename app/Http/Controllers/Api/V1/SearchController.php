@@ -112,6 +112,9 @@ class SearchController extends Controller
                 $query->whereBetween('price', [$min, $max]);
             })
             ->orderByRaw("FIELD(name, ?) DESC", [$request['name']])
+            ->when($filter && in_array('affiliate', $filter), function ($qurey) {
+                $qurey->affiliated();
+            })
             ->when($filter && in_array('top_rated', $filter), function ($qurey) {
                 $qurey->withCount('reviews')->orderBy('reviews_count', 'desc');
             })

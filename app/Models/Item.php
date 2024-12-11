@@ -109,6 +109,12 @@ class Item extends Model
         return $query->where('is_approved',1 );
     }
 
+    public function scopeAffiliated($query)
+    {
+        return $query->where('is_affiliate', 1);
+    }
+
+
     public function reviews()
     {
         return $this->hasMany(Review::class)->latest();
@@ -343,5 +349,4 @@ class Item extends Model
         }
         return $slug;
     }
-
 }

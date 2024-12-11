@@ -164,6 +164,9 @@ class CategoryLogic
             $query = $query->when($filter&&in_array('popular',$filter),function ($qurey){
                 return $qurey->popular();
             });
+        $query = $query->when($filter && in_array('affiliate', $filter), function ($qurey) {
+            return $qurey->affiliated();
+        });
             $query = $query->when($filter&&in_array('high',$filter),function ($qurey){
                 return  $qurey->orderByDesc('price');
             });

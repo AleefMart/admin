@@ -52,7 +52,7 @@ class ItemController extends Controller
         $product_id = $request->query('product_id')??null;
         $min = $request->query('min_price');
         $max = $request->query('max_price');
-        $isAffiliate = $request->query('is_affiliate',0);
+        $isAffiliate = filter_var($request->query('is_affiliate', false), FILTER_VALIDATE_BOOLEAN);
 
         $items = ProductLogic::get_latest_products($zone_id, $request['limit'], $request['offset'], $request['store_id'], $request['category_id'], $type,$min,$max,$product_id,$isAffiliate);
         $items['categories'] = $items['categories'];
