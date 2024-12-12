@@ -32,6 +32,7 @@ class Item extends Model
         'organic' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
+        'affiliate_expires_at' => 'date',
         'veg'=>'integer',
         'images'=>'array',
         'module_id'=>'integer',
@@ -103,6 +104,14 @@ class Item extends Model
     public function scopePopular($query)
     {
         return $query->orderBy('order_count', 'desc');
+    }
+    public function isAffiliateActive(): bool
+    {
+        return $this->is_affiliate;
+    }
+    public function isAffiliateExpired(): bool
+    {
+        return $this->affiliate_expires_at !== null && $this->affiliate_expires_at <= now();
     }
     public function scopeApproved($query)
     {

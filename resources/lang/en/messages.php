@@ -6013,4 +6013,6 @@ Smartly or Earn. ',
   'total_reward_point' => 'Total reward point',
   'reward_point' => 'Reward point',
   'Ordersss Details' => 'Ordersss Details',
+  'Invalid Item, maybe inactive or expired' => 'Invalid Item, maybe inactive or expired',
+  'successfully link generated' => 'Successfully link generated',
 );

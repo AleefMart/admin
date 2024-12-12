@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\V1\AffiliateLinkController;
 use App\WebSockets\Handler\DMLocationSocketHandler;
 use Illuminate\Support\Facades\Route;
 use BeyondCode\LaravelWebSockets\Facades\WebSocketsRouter;
@@ -341,6 +342,12 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
                 Route::delete('delete', 'CustomerController@delete_address');
             });
 
+            Route::group(['prefix' => 'affiliate'], function () {
+                Route::post('generate-link', 'AffiliateLinkController@generateLink');
+                Route::get('link/list', 'AffiliateLinkController@getList');
+                Route::get('link/details/{affiliateLinkId}', 'AffiliateLinkController@getLinkDetails');
+            });
+
 
             // Chatting
             Route::group(['prefix' => 'message'], function () {
@@ -505,3 +512,5 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
 });
 
 WebSocketsRouter::webSocket('/delivery-man/live-location', DMLocationSocketHandler::class);
+
+Route::get('track/link/{id}', [AffiliateLinkController::class, 'trackLink'])->middleware('track-affiliate');
