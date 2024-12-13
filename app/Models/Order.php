@@ -5,6 +5,7 @@ namespace App\Models;
 use App\CentralLogics\Helpers;
 use Carbon\Carbon;
 use App\Scopes\ZoneScope;
+use App\Services\AffiliateService;
 use App\Services\OrderService;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -53,11 +54,17 @@ class Order extends Model
     {
         parent::boot();
 
+        static::creating(function ($order) {
+            $order->guest_token = request()->cookie('guest_token');
+        });
+
         static::updated(function ($order) {
 
             if ($order->wasChanged('order_status') && $order->order_status == 'delivered') {
                 $orderService = new OrderService($order);
                 $orderService->setLoyaltyPointFromStoreAfterOrderDelivered();
+                $affiliateService =  new AffiliateService;
+                $affiliateService->disburseAffiliateIncomeToUser($order);
             }
         });
     }

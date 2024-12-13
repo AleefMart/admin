@@ -42,7 +42,7 @@ class TrackAffiliateLink
     private function sendResponseWithCookie(Closure $next, Request $request, string $trackingIdentifier)
     {
 
-        return $next($request)->withCookie(cookie('guest_token', $trackingIdentifier, 60 * 24 * 30));
+        return $next($request)->withCookie(cookie()->forever('guest_token', $trackingIdentifier));
     }
     /**
      * Handle an incoming request.
@@ -91,6 +91,8 @@ class TrackAffiliateLink
             $existingTracking = AffiliateTracking::findByIdentifier($userId, $trackingIdentifier)
                 ->where('item_id', $item->id)
                 ->where('affiliate_link_id', $affiliateLink->id)
+                ->where('converted', 0)
+                ->whereNull('converted_at')
                 ->first();
 
             if ($existingTracking) {

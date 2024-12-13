@@ -39,12 +39,13 @@ class WishlistController extends Controller
 
             $action = $request->store_id ? TransactionTypeEnum::STORE_WISH_ACTION : TransactionTypeEnum::PRODUCT_WISH_ACTION;
             $payloadId = $request->item_id ?? $request->store_id;
+            $keyName = $request->item_id ? "item_id" : "store_id";
 
             $coinService = app(CoinService::class,[
                 'userId' => $wishlist->user_id,
                 'transactionTypeEnum'  => $action,
                 'payload' => [
-                    'id' => (int) $payloadId,
+                    $keyName => (int) $payloadId,
                 ]
              ]);
 

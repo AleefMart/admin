@@ -103,6 +103,12 @@ class CoinService
             case TransactionTypeEnum::REVIEW_ACTION->value:
                 $this->creditPoint  = $this->coinAmount;
                 break;
+            case TransactionTypeEnum::PRODUCT_AFFILIATE->value;
+                $this->creditPoint = $this->coinAmount;
+                break;
+            default:
+                $this->creditPoint = $this->coinAmount;
+                break;
         }
     }
 

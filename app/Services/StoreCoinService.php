@@ -74,6 +74,22 @@ class StoreCoinService
         return $result;
     }
 
+    protected function getPayloadFromLoyaltyPointTransaction(LoyaltyPointTransaction $loyaltyPointTransaction)
+    {
+
+        return match ($loyaltyPointTransaction->transaction_type) {
+
+            StoreCoinActionEnum::ORDER_PLACE->value => ['order_id' => $loyaltyPointTransaction->payload['order_id']],
+            StoreCoinActionEnum::RATING_ACTION->value => ['item_id' => $loyaltyPointTransaction->payload['item_id']],
+            StoreCoinActionEnum::REVIEW_ACTION->value => ['order_id' => $loyaltyPointTransaction->payload['order_id']],
+            StoreCoinActionEnum::PRODUCT_VIEW_ACTION->value => ['item_id' => $loyaltyPointTransaction->payload['item_id']],
+            StoreCoinActionEnum::PRODUCT_WISH_ACTION->value => ['item_id' => $loyaltyPointTransaction->payload['item_id']],
+            StoreCoinActionEnum::STORE_WISH_ACTION->value => ['store_id' => $loyaltyPointTransaction->payload['store_id']],
+            StoreCoinActionEnum::PRODUCT_AFFILIATE->value => ['order_id' => $loyaltyPointTransaction->payload['order_id']],
+            default => []
+        };
+    }
+
     public function debitPointFromUserAction(LoyaltyPointTransaction $loyalty) : bool
     {
             if(!$this->isItStoreAction($loyalty->transaction_type)){
@@ -83,7 +99,9 @@ class StoreCoinService
 
             $this->setStore($loyalty->payload['store_id']);
             $this->setDebit($loyalty->credit); // customer credit point will be deducted from store balance
-           return $this->createStoreCoinTransaction(StoreCoinActionEnum::from($loyalty->transaction_type),$loyalty->user_id);
+
+        $payload = $this->getPayloadFromLoyaltyPointTransaction($loyalty);
+        return $this->createStoreCoinTransaction(StoreCoinActionEnum::from($loyalty->transaction_type), $loyalty->user_id, $payload);
             
     }
     

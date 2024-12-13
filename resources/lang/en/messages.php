@@ -6015,4 +6015,6 @@ Smartly or Earn. ',
   'Ordersss Details' => 'Ordersss Details',
   'Invalid Item, maybe inactive or expired' => 'Invalid Item, maybe inactive or expired',
   'successfully link generated' => 'Successfully link generated',
+  'Store Listsss' => 'Store Listsss',
+  'Order Status not Delivered and Payment not Paid' => 'Order Status not Delivered and Payment not Paid',
 );
