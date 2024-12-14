@@ -348,6 +348,12 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
                 Route::get('link/details/{affiliateLinkId}', 'AffiliateLinkController@getLinkDetails');
             });
 
+            Route::group(['prefix' => 'pro'], function () {
+                Route::post('upgrade-account', 'AccountProController@upgradeAccount');
+                Route::get('point/list', 'AccountProController@getList');
+                Route::get('status', 'AccountProController@getStatus');
+            });
+
 
             // Chatting
             Route::group(['prefix' => 'message'], function () {

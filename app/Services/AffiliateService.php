@@ -14,6 +14,8 @@ use App\Models\OrderTransaction;
 use App\Models\AffiliateTracking;
 use Illuminate\Support\Facades\DB;
 use App\Enums\Store\AffiliateCommissionTypeEnum;
+use App\Models\LoyaltyPointTransaction;
+use App\Models\StoreCoinTransaction;
 
 class AffiliateService
 {
@@ -119,23 +121,74 @@ class AffiliateService
             'payload' => [
                 'order_id' => $orderId,
                 'store_id' => $storeId
-            ]
+            ],
+            'isAccountHit' => false
         ]);
 
         return $coinService->createLoyaltyPointTransaction(TransactionTypeEnum::PRODUCT_AFFILIATE->value, $point);
     }
 
+    public function finalCalculationAffiliatePointAfterDelivered(Order $order)
+    {
+
+        $user = $order->customer;
+        $storeId = $order->store_id;
+        $loyalty = LoyaltyPointTransaction::query()
+            ->where('user_id', $order->user_id)
+            ->where('transaction_type', TransactionTypeEnum::PRODUCT_AFFILIATE->value)
+            ->whereJsonContains('payload->store_id', $storeId)
+            ->whereJsonContains('payload->order_id', $order->id)
+            ->first();
+
+
+        $storeCoin = StoreCoinTransaction::query()
+            ->with('store')
+            ->where('user_id', $order->user_id)
+            ->where('action', TransactionTypeEnum::PRODUCT_AFFILIATE->value)
+            ->where('store_id', $storeId)
+            ->whereJsonContains('payload->order_id', $order->id)
+            ->first();
+
+        if (!$loyalty || !$storeCoin) {
+            logs()->error('Failed to Update Status for Both Loyalty and Store Coin, can not find data for Affiliate');
+            return;
+        }
+
+        try {
+
+            DB::beginTransaction();
+
+            $current_balance = $user->loyalty_point + $loyalty->credit;
+            $loyalty->status = 1;
+            $loyalty->balance = $current_balance;
+            $loyalty->save();
+
+            $user->loyalty_point = $current_balance;
+            $user->save();
+
+            $store = $storeCoin->store;
+            $storeCurrentBalance = $store->coin - $loyalty->credit;
+
+            $storeCoin->current_coin = $storeCurrentBalance;
+            $storeCoin->status  = 1;
+            $storeCoin->save();
+
+
+            $store->coin = $storeCurrentBalance;
+            $store->save();
+
+            DB::commit();
+        } catch (Exception $ex) {
+            DB::rollBack();
+            logs()->error('Failed to credited Affiliate Coin to Customer and Debited from Store Account', [$ex]);
+
+            return;
+        }
+    }
+
     public function disburseAffiliateIncomeToUser(Order $order): array|bool
     {
         try {
-
-
-            if ($order->order_status !== 'delivered' || $order->payment_status !== 'paid') {
-                logs()->info('Failed to Disburse Affiliate Income', [
-                    $this->returnErrorMessage('Order Status not Delivered and Payment not Paid', 422)
-                ]);
-                return false;
-            }
 
             $orderDetails = $order->details->load('item:id,name,is_affiliate');
             $customer =  $order->customer;

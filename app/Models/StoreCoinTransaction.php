@@ -14,4 +14,9 @@ class StoreCoinTransaction extends Model
     protected $casts = [
         'payload' => 'array'
     ];
+
+    public function store()
+    {
+        return $this->belongsTo(Store::class);
+    }
 }

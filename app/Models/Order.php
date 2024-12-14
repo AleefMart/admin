@@ -62,9 +62,10 @@ class Order extends Model
 
             if ($order->wasChanged('order_status') && $order->order_status == 'delivered') {
                 $orderService = new OrderService($order);
-                $orderService->setLoyaltyPointFromStoreAfterOrderDelivered();
+                $orderService->finalCalculationLoyaltyPointAfterDelivered();
+                
                 $affiliateService =  new AffiliateService;
-                $affiliateService->disburseAffiliateIncomeToUser($order);
+                $affiliateService->finalCalculationAffiliatePointAfterDelivered($order);
             }
         });
     }

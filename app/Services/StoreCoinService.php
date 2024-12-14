@@ -53,11 +53,14 @@ class StoreCoinService
     }
 
 
-    private function createStoreCoinTransaction(StoreCoinActionEnum $action,int $userId = null, array $payload = []) {
+    private function createStoreCoinTransaction(StoreCoinActionEnum $action, int $userId = null, array $payload = [], bool $isAccountHit = true)
+    {
         
         $storeCoinTransaction = new StoreCoinTransaction;
-        
-        $this->setCurrentBalance();
+
+        if ($isAccountHit) {
+            $this->setCurrentBalance();
+        }
 
         $storeCoinTransaction->store_id = $this->store->id;
         $storeCoinTransaction->vendor_id = $this->store->vendor_id;
@@ -67,10 +70,15 @@ class StoreCoinService
         $storeCoinTransaction->current_coin = $this->current_coin;
         $storeCoinTransaction->action = $action->value;
         $storeCoinTransaction->payload = $payload;
+        $storeCoinTransaction->status = $isAccountHit;
 
         $result = $storeCoinTransaction->save();
-        $this->store->coin  = $this->current_coin;
-        $this->store->save();
+
+        if ($isAccountHit) {
+            $this->store->coin  = $this->current_coin;
+            $this->store->save();
+        }
+
         return $result;
     }
 
@@ -101,7 +109,7 @@ class StoreCoinService
             $this->setDebit($loyalty->credit); // customer credit point will be deducted from store balance
 
         $payload = $this->getPayloadFromLoyaltyPointTransaction($loyalty);
-        return $this->createStoreCoinTransaction(StoreCoinActionEnum::from($loyalty->transaction_type), $loyalty->user_id, $payload);
+        return $this->createStoreCoinTransaction(StoreCoinActionEnum::from($loyalty->transaction_type), $loyalty->user_id, $payload, $loyalty->status);
             
     }
     

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1;
 use App\CentralLogics\Helpers;
 use App\Enums\Customer\Coin\TransactionTypeEnum;
 use App\Http\Controllers\Controller;
+use App\Models\Item;
 use App\Models\Wishlist;
 use App\Services\CoinService;
 use Illuminate\Http\Request;
@@ -37,18 +38,27 @@ class WishlistController extends Controller
             $wishlist->store_id = $request->store_id;
             $wishlist->save();
 
-            $action = $request->store_id ? TransactionTypeEnum::STORE_WISH_ACTION : TransactionTypeEnum::PRODUCT_WISH_ACTION;
-            $payloadId = $request->item_id ?? $request->store_id;
-            $keyName = $request->item_id ? "item_id" : "store_id";
+            if ($request->item_id) {
+                $item = Item::find($request->item_id);
+                $coinService = app(CoinService::class, [
+                    'userId' => $wishlist->user_id,
+                    'transactionTypeEnum'  => TransactionTypeEnum::PRODUCT_WISH_ACTION,
+                    'payload' => [
+                        'item_id' => $item->id,
+                        'store_id' => $item->store_id
+                    ]
+                ]);
+            } else if ($request->store_id) {
+                $coinService = app(CoinService::class, [
+                    'userId' => $wishlist->user_id,
+                    'transactionTypeEnum'  => TransactionTypeEnum::STORE_WISH_ACTION,
+                    'payload' => [
+                        'store_id' => $request->store_id
+                    ]
+                ]);
+            }
 
-            $coinService = app(CoinService::class,[
-                'userId' => $wishlist->user_id,
-                'transactionTypeEnum'  => $action,
-                'payload' => [
-                    $keyName => (int) $payloadId,
-                ]
-             ]);
-
+           
              $coinService->storeLoyaltyPointWithCheck();
     
             return response()->json(['message' => translate('messages.added_successfully')], 200);

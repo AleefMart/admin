@@ -27,7 +27,7 @@ class AffiliateLinkList extends JsonResource
             'total_point' => $this->total_point,
             'total_view' => $this->total_view,
             'commission_rate' => $this->commission_rate,
-            'expired_at' => $this->expired_at->format('Y-m-d'),
+            'expired_at' => $this->expired_at ? $this->expired_at->format('Y-m-d') : null,
             'status' => $this->status ? 'Active' : 'In-active',
 
         ];

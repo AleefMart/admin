@@ -24,6 +24,7 @@ use App\Models\CommonCondition;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
 use App\CentralLogics\ProductLogic;
+use App\Enums\Store\AffiliateCommissionTypeEnum;
 use App\Models\PharmacyItemDetails;
 use App\Http\Controllers\Controller;
 use App\Models\EcommerceItemDetails;
@@ -78,7 +79,8 @@ class ItemController extends Controller
             'description.0' => 'required',
             'discount' => 'required|numeric|min:0',
             'coin' => 'required|numeric|min:1',
-            'affiliate_commission_rate' => 'required_if:is_affiliate,1|nullable|numeric|min:0',
+            'affiliate_commission_rate' => 'required_if:is_affiliate,1|nullable|numeric|min:1',
+            'affiliate_type' => ['required_if:is_affiliate,1', 'nullable', Rule::enum(AffiliateCommissionTypeEnum::class)],
             'affiliate_expires' => 'nullable|date|after:today',
         ], [
             'name.0.required' => translate('messages.item_default_name_required'),
@@ -249,6 +251,7 @@ class ItemController extends Controller
         {
             $food->is_affiliate = 1 ;
             $food->affiliate_expires_at = $request->affiliate_expires_at ?? null;
+            $food->affiliate_type = $request->affiliate_type;
             $food->affiliate_commission_rate = $request->affiliate_commission_rate ?? 0;
         }
 
@@ -466,7 +469,9 @@ class ItemController extends Controller
         $module_data = config('module.'. Helpers::get_store_data()->module->module_type);
         $conditions = CommonCondition::get(['id','name']);
         $brands = Brand::all();
-        return view('vendor-views.product.edit', compact('product', 'product_category', 'categories','module_data', 'temp_product','conditions','brands'));
+
+        $affiliateTypes = AffiliateCommissionTypeEnum::getAffiliateCommissionType();
+        return view('vendor-views.product.edit', compact('product', 'product_category', 'categories', 'module_data', 'temp_product', 'conditions', 'brands', 'affiliateTypes'));
     }
 
     public function status(Request $request)
@@ -527,6 +532,7 @@ class ItemController extends Controller
             'coin' => 'required|numeric|min:1',
             'affiliate_commission_rate' => 'required_if:is_affiliate,1|nullable|numeric|min:0',
             'affiliate_expires' => 'nullable|date|after:today',
+            'affiliate_type' => ['required_if:is_affiliate,1', 'nullable', Rule::enum(AffiliateCommissionTypeEnum::class)],
         ], [
             'name.0.required' => translate('messages.item_default_name_required'),
             'description.0.required' => translate('messages.item_default_description_required'),
@@ -608,6 +614,7 @@ class ItemController extends Controller
         $p->is_affiliate = $request->is_affiliate ?? 0;
         $p->affiliate_expires_at = $request->affiliate_expires_at ?? null;
         $p->affiliate_commission_rate = $request->affiliate_commission_rate ?? 0;
+        $p->affiliate_type = $request->affiliate_type ?? "discount";
 
         $category = [];
         if ($request->category_id != null) {

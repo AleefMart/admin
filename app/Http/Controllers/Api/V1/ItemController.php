@@ -664,6 +664,7 @@ class ItemController extends Controller
             'transactionTypeEnum'  => TransactionTypeEnum::RATING_ACTION,
             'payload' => [
                 'item_id' => $item->id,
+                'store_id' => $item->store_id,
             ]
          ]);
 
@@ -676,6 +677,7 @@ class ItemController extends Controller
                 'transactionTypeEnum'  => TransactionTypeEnum::REVIEW_ACTION,
                 'payload' => [
                     'item_id' => $item->id,
+                    'store_id' => $item->store_id
                 ]
              ]);
     

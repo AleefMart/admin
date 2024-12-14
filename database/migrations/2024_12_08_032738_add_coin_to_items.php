@@ -14,7 +14,7 @@ return new class extends Migration
         Schema::table('items', function (Blueprint $table) {
                 $table->integer('coin')->default(0);
                 $table->boolean('is_affiliate')->default(0);
-                $table->decimal('affiliate_commission_rate',4,2)->default(0);
+            $table->decimal('affiliate_commission_rate')->default(0);
                 $table->date('affiliate_expires_at')->nullable();
         });
     }

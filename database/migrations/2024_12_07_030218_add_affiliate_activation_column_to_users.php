@@ -12,7 +12,7 @@ return new class extends Migration
     public function up(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dateTime('affiliate_activated_at')->nullable();
+            $table->dateTime('pro_activated_at')->nullable();
         });
     }
 
@@ -22,8 +22,7 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            $table->dropColumn([
-                'affiliate_activated_at'
+            $table->dropColumn(['pro_activated_at'
             ]);
         });
     }

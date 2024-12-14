@@ -6017,4 +6017,6 @@ Smartly or Earn. ',
   'successfully link generated' => 'Successfully link generated',
   'Store Listsss' => 'Store Listsss',
   'Order Status not Delivered and Payment not Paid' => 'Order Status not Delivered and Payment not Paid',
+  'affiliate type' => 'Affiliate type',
+  'User Pro Account Need to generate affiliate account' => 'User Pro Account Need to generate affiliate account',
 );

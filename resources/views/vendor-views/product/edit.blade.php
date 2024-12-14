@@ -235,6 +235,17 @@
                                     </div>
                                 </div>
 
+                                <div class="col-sm-6 col-lg-4 showAffiliate">
+                                    <div class="form-group mb-0">
+                                        <label class="input-label" for="exampleFormControlInput1">{{translate('messages.affiliate type')}}</label>
+                                           <select class="form-control" name="affiliate_type">
+                                            @foreach($affiliateTypes as $type)
+                                                <option @selected($type == $product->affiliate_type) value="{{$type}}"> {{strtoupper($type)}}</option>
+                                            @endforeach
+                                           </select>
+                                    </div>
+                                </div>
+
                                 <div class="col-sm-6 col-lg-4 ">
                                     
                                     <div class="form-check mb-0 p-6">

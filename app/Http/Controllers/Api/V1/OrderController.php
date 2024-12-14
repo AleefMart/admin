@@ -33,6 +33,7 @@ use App\CentralLogics\ProductLogic;
 use App\Mail\OrderVerificationMail;
 use App\CentralLogics\CustomerLogic;
 use App\Http\Controllers\Controller;
+use App\Jobs\CoinDistributedJob;
 use App\Models\OfflinePaymentMethod;
 use Illuminate\Support\Facades\Mail;
 use App\Models\ParcelDeliveryInstruction;
@@ -1028,11 +1029,15 @@ class OrderController extends Controller
                 $this->createCashBackHistory($order->order_amount, $order->user_id,$order->id);
             }
 
-            // Affiliate and other Point Distribute here ....... 
-            
+           
 
             DB::commit();
 
+            // START SERVICE: Affiliate and other Loyalty Point Distribute here ....... 
+
+            CoinDistributedJob::dispatch($order)->afterCommit();
+
+            /// END SERVICE--------------
 
             $payments = $order->payments()->where('payment_method','cash_on_delivery')->exists();
             $order_mail_status = Helpers::get_mail_status('place_order_mail_status_user');
@@ -1074,6 +1079,7 @@ class OrderController extends Controller
             ], 200);
         } catch (\Exception $e) {
             DB::rollBack();
+            logs()->error('Order Failed to process', [$e]);
             return response()->json([$e], 403);
         }
 

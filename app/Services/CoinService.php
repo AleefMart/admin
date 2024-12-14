@@ -11,6 +11,7 @@ use App\Models\User;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Iyzipay\Model\Loyalty;
 
 class CoinService
 {
@@ -21,7 +22,7 @@ class CoinService
     private int $debitPoint = 0;
     private int $coinAmount = 0;
     private int $todayUserPoint = 0;
-    public function __construct(public int $userId, public TransactionTypeEnum $transactionTypeEnum, public array $payload = [])
+    public function __construct(public int $userId, public TransactionTypeEnum $transactionTypeEnum, public array $payload = [], public bool $isAccountHit = true)
     {
         $this->coinSettings = CoinSetup::pluck('value', 'action')->toArray();
         $this->businessSettings = array_column(BusinessSetting::whereIn('key', ['loyalty_point_status', 'loyalty_point_exchange_rate', 'loyalty_point_item_purchase_point','daily_coin_limit'])->get()->toArray(), 'value', 'key');
@@ -173,6 +174,12 @@ class CoinService
                 $this->errorLog("can not insert coin  point because User Exceeds Daily Limit, today point is {$this->todayUserPoint}");
                 return false;
             }
+
+            if ($amount <= 0) {
+                $this->errorLog("Point amount can not ne zero");
+                return false;
+            }
+            
             $this->coinAmount = $amount;
             $this->setCreditDebitPoint();
 
@@ -185,15 +192,19 @@ class CoinService
             $loyalty_point_transaction->transaction_type = $this->transactionTypeEnum->value;
 
             $current_balance = $user->loyalty_point + $this->creditPoint - $this->debitPoint;
-            $loyalty_point_transaction->balance = $current_balance;
+            $loyalty_point_transaction->balance = $this->isAccountHit ?  $current_balance : $user->loyalty_point;
             $loyalty_point_transaction->credit = $this->creditPoint;
             $loyalty_point_transaction->debit = $this->debitPoint;
             $loyalty_point_transaction->created_at = now();
             $loyalty_point_transaction->updated_at = now();
             $loyalty_point_transaction->payload = $this->payload;
-            $user->loyalty_point = $current_balance;
+            $loyalty_point_transaction->status = $this->isAccountHit;
 
-            $user->save();
+            if ($this->isAccountHit) {
+                $user->loyalty_point = $current_balance;
+                $user->save();
+            }
+           
             $loyalty_point_transaction->save();
 
             app(StoreCoinService::class)->debitPointFromUserAction($loyalty_point_transaction);

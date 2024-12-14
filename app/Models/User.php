@@ -86,7 +86,7 @@ class User extends Authenticatable
 
     public function isProAccount(): bool
     {
-        return $this->affiliate_activated_at !== null;
+        return $this->pro_activated_at !== null;
     }
 
     public function storage()
