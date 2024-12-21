@@ -6041,4 +6041,5 @@ Smartly or Earn. ',
   'affiliate_request_get_coin' => 'Affiliate request get coin',
   'affiliate_request_approved' => 'Affiliate request approved',
   'Be prepare to receive when they complete there first purchase' => 'Be prepare to receive when they complete there first purchase',
+  'CASHBACK_TO_PRO COIN' => 'CASHBACK TO PRO COIN',
 );

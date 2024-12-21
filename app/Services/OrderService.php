@@ -9,6 +9,7 @@ use App\Models\OrderDetail;
 use App\Models\LoyaltyPointTransaction;
 use Illuminate\Database\Eloquent\Collection;
 use App\Enums\Customer\Coin\TransactionTypeEnum;
+use App\Models\CoinSetup;
 use App\Models\StoreCoinTransaction;
 use Exception;
 use Illuminate\Support\Facades\DB;
@@ -49,12 +50,50 @@ class OrderService
         $coinService->createLoyaltyPointTransaction('order_place', $totalCoinEarn);
     }
 
+    public function distributeCashBackPointToProUser()
+    {
+        if (!$this->customer->isProAccount()) {
+            return;
+        }
+
+        $cashBackPoint = CoinSetup::query()
+            ->where('action', 'cashback_to_pro')
+            ->first();
+
+        if (!$cashBackPoint) {
+            logs()->error('Failed to fetch Cash Back Point');
+            return;
+        }
+
+        $referrerService  = new RefererPointService;
+        $adminCommission = $referrerService->getAdminCommissionFromOrder($this->order);
+
+        if (!isset($adminCommission['admin_commission']) || $adminCommission['admin_commission'] <= 0) {
+            logs()->error('Failed to distribute coin After Purchase , admin commission is zero or null');
+            return false;
+        }
+
+        $totalAmount = round(($adminCommission['admin_commission'] * $cashBackPoint->value) / 100);
+        $coinService = app(CoinService::class, [
+            'userId' => $this->customer->id,
+            'transactionTypeEnum'  => TransactionTypeEnum::CASHBACK_REWARD,
+            'payload' => [
+                'order_id' => $this->order->id,
+                'admin_commission' => $adminCommission['admin_commission'],
+                'cash_back' => $cashBackPoint->value,
+                'total' => $totalAmount
+            ],
+            'isAccountHit' => false
+        ]);
+
+        $coinService->setCoinAmount($totalAmount == 0 ? 1 : $totalAmount)->insertPoint();
+    }
+
     private function getTotalCoinFromItem()
     {
         return $this->orderDetails->sum('coin');
     }
 
-    public function setLoyaltyPointFromStoreAfterOrderDelivered() {}
 
     public function finalCalculationLoyaltyPointAfterDelivered()
     {
@@ -110,6 +149,39 @@ class OrderService
             DB::rollBack();
             logs()->error('Failed to credited Affiliate Coin to Customer and Debited from Store Account', [$ex]);
 
+            return;
+        }
+    }
+
+    public function finalCalculationCashBackRewardAfterDelivered()
+    {
+        $loyalty = LoyaltyPointTransaction::query()
+            ->where('user_id', $this->customer->id)
+            ->where('transaction_type', TransactionTypeEnum::CASHBACK_REWARD->value)
+            ->whereJsonContains('payload->order_id', $this->order->id)
+            ->first();
+
+        if (!$loyalty) {
+            logs()->error('No Loyalty Cashback reward transaction found for final calculation');
+            return;
+        }
+
+        try {
+
+            DB::beginTransaction();
+
+            $current_balance = $this->customer->loyalty_point + $loyalty->credit;
+            $loyalty->status = 1;
+            $loyalty->balance = $current_balance;
+            $loyalty->save();
+
+            $this->customer->loyalty_point = $current_balance;
+            $this->customer->save();
+
+            DB::commit();
+        } catch (Exception $ex) {
+            DB::rollBack();
+            logs()->error('Failed to credited CashbAck Coin to Customer', [$ex]);
             return;
         }
     }

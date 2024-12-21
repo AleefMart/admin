@@ -65,7 +65,7 @@ class RefererPointService
         $bonusLevels = $this->accountUpgradeLevel->filter(fn($item) => $item->type === 'shopping')->first();
         $adminCommission = $this->getAdminCommissionFromOrder($order);
 
-        if (!isset($adminCommission) || $adminCommission['admin_commission'] <= 0) {
+        if (!isset($adminCommission['admin_commission']) || $adminCommission['admin_commission'] <= 0) {
             logs()->error('Failed to distribute coin After Purchase , admin commission is zero or null');
             return false;
         }
@@ -177,7 +177,7 @@ class RefererPointService
         return $chain;
     }
 
-    private function getAdminCommissionFromOrder(Order $order)
+    public function getAdminCommissionFromOrder(Order $order)
     {
         $type = $order->order_type;
         $dm_tips_manage_status = BusinessSetting::where('key', 'dm_tips_status')->first()->value;

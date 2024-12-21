@@ -27,6 +27,7 @@ return new class extends Migration
             ['action' => 'store_wish', 'value' => 10],
             ['action' => 'review', 'value' => 10],
             ['action' => 'product_view', 'value' => 10],
+            ['action' => 'cashback_to_pro', 'value' => 10],
         ]);
     }
 

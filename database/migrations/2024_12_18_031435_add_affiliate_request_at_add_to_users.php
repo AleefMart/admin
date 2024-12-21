@@ -24,7 +24,11 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('users', function (Blueprint $table) {
-            //
+
+            $table->dropColumn([
+                'affiliate_requested_at',
+                'affiliate_request_approved_at'
+            ]);
         });
     }
 };
