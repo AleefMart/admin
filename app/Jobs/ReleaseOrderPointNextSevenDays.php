@@ -5,6 +5,7 @@ namespace App\Jobs;
 use App\Models\Order;
 use App\Services\AffiliateService;
 use App\Services\OrderService;
+use App\Services\RefererPointService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -33,6 +34,9 @@ class ReleaseOrderPointNextSevenDays implements ShouldQueue
 
             $affiliateService =  new AffiliateService;
             $affiliateService->finalCalculationAffiliatePointAfterDelivered($this->order);
+
+            $refererService = new RefererPointService;
+            $refererService->finalCalculationPurchaseReferPointAfterDelivered($this->order);
         } else {
             $this->fail("Job Failed to Pending Point Distribute,  Order Status {$this->order->order_status} and payment : {$this->order->payment_status}");
         }

@@ -38,6 +38,15 @@ class CoinService
         return $this->coinSettings[$key];
     }
 
+    public function setCoinAmount(int $amount)
+    {
+        if ($amount == 0) {
+            throw new Exception('Amount can not be zero');
+        }
+        $this->coinAmount = $amount;
+        return $this;
+    }
+
 
     private function isLoyaltyPointStored(): bool
     {
@@ -63,6 +72,8 @@ class CoinService
             TransactionTypeEnum::RATING_ACTION->value =>  'rating',
             TransactionTypeEnum::REVIEW_ACTION->value =>  'review',
             TransactionTypeEnum::STORE_WISH_ACTION->value =>  'store_wish',
+            TransactionTypeEnum::ACCOUNT_UPGRADE->value =>  'account_upgrade',
+            TransactionTypeEnum::PURCHASE_REFER->value =>  'purchase_refer',
             default => null,
         };
     }
@@ -146,7 +157,7 @@ class CoinService
     public function insertPoint(): bool
     {
         $columnName = $this->getColumnNameByTransaction();
-        $coinValue = $this->getCoinValue($columnName);
+        $coinValue =  $this->coinAmount == 0 ?  $this->getCoinValue($columnName) : $this->coinAmount;
 
         if ($coinValue > 0) {
             return $this->createLoyaltyPointTransaction(

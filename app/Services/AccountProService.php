@@ -53,8 +53,11 @@ class AccountProService
             return ['error' => true, 'message' => "Please collect more coin from store, you need more:" . abs($pointRemaining)];
         }
 
+
         $this->user->pro_activated_at = now();
         $this->user->update();
+
+        app(RefererPointService::class)->distributePointAfterAccountUpgrading($this->user);
 
         try {
             Mail::to($this->user->email)->send(new UpgradeMail($this->user->full_name));

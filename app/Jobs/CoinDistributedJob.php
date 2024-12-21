@@ -6,6 +6,7 @@ use App\Models\Order;
 use Illuminate\Bus\Queueable;
 use App\Services\OrderService;
 use App\Services\AffiliateService;
+use App\Services\RefererPointService;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -31,7 +32,11 @@ class CoinDistributedJob
 
         $orderService = new OrderService($this->order);
         $orderService->distributePointToUser();
+
         $affiliateService =  new AffiliateService;
         $affiliateService->disburseAffiliateIncomeToUser($this->order);
+
+        $referrerService = new RefererPointService;
+        $referrerService->distributePointAfterPurchase($this->order);
     }
 }
