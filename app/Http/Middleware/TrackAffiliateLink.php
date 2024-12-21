@@ -2,15 +2,18 @@
 
 namespace App\Http\Middleware;
 
+use App\Enums\Customer\Coin\TransactionTypeEnum;
 use App\Models\AffiliateLink;
 use App\Models\AffiliateTracking;
 use Closure;
 use App\Models\Item;
+use App\Services\CoinService;
 use App\Services\DeviceTrackingService;
 use Exception;
 use Illuminate\Support\Str;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Session;
 use Symfony\Component\HttpFoundation\Response;
@@ -44,6 +47,33 @@ class TrackAffiliateLink
 
         return $next($request)->withCookie(cookie()->forever('guest_token', $trackingIdentifier));
     }
+
+    private function distributeCoinToUserWhenItemShow($userId, $item)
+    {
+        $lockKey = "distribute_coin_{$userId}_{$item->id}";
+        $lockTime = 5; // Lock duration in seconds
+
+        // Attempt to acquire the lock
+        if (Cache::add($lockKey, true, $lockTime)) {
+            try {
+                $coinService = app(CoinService::class, [
+                    'userId' => $userId,
+                    'transactionTypeEnum'  => TransactionTypeEnum::PRODUCT_VIEW_ACTION,
+                    'payload' => [
+                        'item_id' => $item->id,
+                        'store_id' => $item->store_id
+                    ]
+                ]);
+                $coinService->storeLoyaltyPointWithCheck();
+            } finally {
+                // Release the lock
+                Cache::forget($lockKey);
+            }
+        } else {
+            // Handle the case when the lock is already acquired
+            logs()->info('Another Process is handling, sorry we cant');
+        }
+    }
     /**
      * Handle an incoming request.
      *
@@ -67,6 +97,10 @@ class TrackAffiliateLink
                 return response()->json([
                     'errors' => 'Invalid Item'
                 ], 403);
+            }
+
+            if ($userId) {
+                $this->distributeCoinToUserWhenItemShow($userId, $item);
             }
 
             $trackingIdentifier = $this->getTrackingIdentifier();
