@@ -18,6 +18,7 @@ use Illuminate\Pagination\Paginator;
 use Illuminate\Support\Facades\Mail;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Exports\SubscriberListExport;
+use App\Mail\Affiliate\ConfirmAffiliateRequest;
 
 class CustomerController extends Controller
 {
@@ -244,6 +245,8 @@ class CustomerController extends Controller
         $customer->save();
 
         try {
+
+            Mail::to($customer->email)->send(new ConfirmAffiliateRequest($customer->full_name));
 
             $data = [
                 'title' => translate('messages.affiliate_request_approved'),

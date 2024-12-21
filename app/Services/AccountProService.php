@@ -4,10 +4,12 @@ namespace App\Services;
 
 use App\Enums\Customer\Coin\TransactionTypeEnum;
 use App\Http\Resources\ProCoinTransactionsResource;
+use App\Mail\Affiliate\UpgradeMail;
 use App\Models\BusinessSetting;
 use App\Models\LoyaltyPointTransaction;
 use App\Models\User;
 use Exception;
+use Illuminate\Support\Facades\Mail;
 
 class AccountProService
 {
@@ -53,6 +55,13 @@ class AccountProService
 
         $this->user->pro_activated_at = now();
         $this->user->update();
+
+        try {
+            Mail::to($this->user->email)->send(new UpgradeMail($this->user->full_name));
+        } catch (Exception $ex) {
+            logs()->error("Failed to Send PRO EMAIL", [$ex]);
+        }
+        
         return ['success' => true, 'message' => ' Successfully Account upgraded'];
     }
 

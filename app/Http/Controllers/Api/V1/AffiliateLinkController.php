@@ -5,11 +5,15 @@ namespace App\Http\Controllers\Api\V1;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\AffiliateLinkList;
 use App\Http\Resources\AffiliateTrackingResourceCollection;
+use App\Mail\Affiliate\NewAffiliateRequest;
+use App\Models\Admin;
 use App\Models\AffiliateLink;
 use App\Models\AffiliateTracking;
 use App\Models\Item;
 use App\Services\AffiliateService;
+use Exception;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class AffiliateLinkController extends Controller
 {
@@ -115,6 +119,15 @@ class AffiliateLinkController extends Controller
         if (!$user->save()) {
             return response()->json(['error' => true, 'message' => 'Affiliate Request Failed'], 422);
         }
+
+        try {
+            Mail::to(Admin::find(1)->email)->send(new NewAffiliateRequest($user->full_name));
+        } catch (Exception $ex) {
+
+            logs()->info('failed to send affiliate mail to admin', [$ex]);
+        }
+
+
 
         return response()->json(['success' => true]);
     }

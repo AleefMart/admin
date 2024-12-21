@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\CentralLogics\Helpers;
+use App\Jobs\ReleaseOrderPointNextSevenDays;
 use Carbon\Carbon;
 use App\Scopes\ZoneScope;
 use App\Services\AffiliateService;
@@ -58,14 +59,14 @@ class Order extends Model
             $order->guest_token = request()->cookie('guest_token');
         });
 
+        static::created(function ($order) {
+            ReleaseOrderPointNextSevenDays::dispatch($order)->delay(now()->addDays(7));
+        });
+
         static::updated(function ($order) {
 
             if ($order->wasChanged('order_status') && $order->order_status == 'delivered') {
-                $orderService = new OrderService($order);
-                $orderService->finalCalculationLoyaltyPointAfterDelivered();
-                
-                $affiliateService =  new AffiliateService;
-                $affiliateService->finalCalculationAffiliatePointAfterDelivered($order);
+
             }
         });
     }

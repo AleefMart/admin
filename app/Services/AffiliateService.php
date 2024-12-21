@@ -33,7 +33,7 @@ class AffiliateService
     private function generateItemUrl(Item $item, $code)
     {
         $frontUrl = env('FRONT_URL') ?? 'https://aleefmart.com';
-        return $frontUrl . '/product/' . $item->slug . '?module_id=' . $item->module_id . '?code=' . $code;
+        return $frontUrl . '/product/' . $item->slug . '?module_id=' . $item->module_id . '&code=' . $code;
     }
 
 
@@ -131,27 +131,26 @@ class AffiliateService
 
     public function finalCalculationAffiliatePointAfterDelivered(Order $order)
     {
-
-        $user = $order->customer;
         $storeId = $order->store_id;
         $loyalty = LoyaltyPointTransaction::query()
-            ->where('user_id', $order->user_id)
             ->where('transaction_type', TransactionTypeEnum::PRODUCT_AFFILIATE->value)
             ->whereJsonContains('payload->store_id', $storeId)
             ->whereJsonContains('payload->order_id', $order->id)
+            ->where('status', 0)
             ->first();
 
+        $user = $loyalty->user;
 
         $storeCoin = StoreCoinTransaction::query()
             ->with('store')
-            ->where('user_id', $order->user_id)
             ->where('action', TransactionTypeEnum::PRODUCT_AFFILIATE->value)
             ->where('store_id', $storeId)
             ->whereJsonContains('payload->order_id', $order->id)
+            ->where('status', 0)
             ->first();
 
-        if (!$loyalty || !$storeCoin) {
-            logs()->error('Failed to Update Status for Both Loyalty and Store Coin, can not find data for Affiliate');
+        if (!$loyalty || !$storeCoin || !$user) {
+            logs()->error('Failed to Update Status for Loyalty/Store Coin/User, can not find data for Affiliate', ['order' => $order]);
             return;
         }
 
@@ -238,7 +237,7 @@ class AffiliateService
 
 
             if ($totalPointEarn > 0) {
-                $this->creditedPointToCustomer($totalPointEarn, $customer->id, $order->id, $order->store_id);
+                $this->creditedPointToCustomer($totalPointEarn, $affiliateLink->user->id, $order->id, $order->store_id);
             }
 
             DB::commit();

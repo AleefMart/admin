@@ -6039,4 +6039,6 @@ Smartly or Earn. ',
   'request_approved' => 'Request approved',
   'your_affiliate_request_has_been_approved' => 'Your affiliate request has been approved',
   'affiliate_request_get_coin' => 'Affiliate request get coin',
+  'affiliate_request_approved' => 'Affiliate request approved',
+  'Be prepare to receive when they complete there first purchase' => 'Be prepare to receive when they complete there first purchase',
 );

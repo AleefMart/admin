@@ -47,4 +47,9 @@ class AffiliateLink extends Model
     {
         return $this->hasMany(AffiliateTracking::class);
     }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
+    }
 }
