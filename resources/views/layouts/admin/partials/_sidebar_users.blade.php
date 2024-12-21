@@ -123,6 +123,15 @@
                 </li>
                 <!-- Custommer -->
 
+                <li class="navbar-vertical-aside-has-menu {{ (Request::is('admin/users/customer/affiliate/list')) ? 'active' : '' }}">
+                    <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.users.customer.affiliate-list') }}" title="{{ translate('messages.affiliate_list') }}">
+                        <i class="tio-home nav-icon"></i>
+                        <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">
+                            {{ translate('messages.affiliate_list') }}
+                        </span>
+                    </a>
+                </li>
+
                 <li class="navbar-vertical-aside-has-menu {{ (Request::is('admin/users/customer/list') || Request::is('admin/users/customer/view*')) ? 'active' : '' }}">
                     <a class="js-navbar-vertical-aside-menu-link nav-link" href="{{ route('admin.users.customer.list') }}" title="{{ translate('messages.customers') }}">
                         <i class="tio-poi-user nav-icon"></i>

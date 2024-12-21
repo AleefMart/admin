@@ -75,6 +75,11 @@ class AccountProService
         $accountPointNeed =    $this->businessSettings['pro_point'];
         $pointRemaining = $this->user->pro_account_coin - $accountPointNeed;
 
-        return ['message' => 'No Worries , You need extra ' . abs($pointRemaining) . ' point to become a pro', 'coin' => $this->user->pro_account_coin];
+        $message = 'No Worries , You need extra ' . abs($pointRemaining) . ' point to earn from Aleef Mart become a pro';
+
+        if ($pointRemaining >= 0)
+            $message = "Hurray, Please Hit Upgrade Button and Enjoy Service";
+
+        return ['message' => $message, 'coin' => $this->user->pro_account_coin, 'remaining' => $pointRemaining, 'need' => (int)$accountPointNeed];
     }
 }

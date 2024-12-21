@@ -27,7 +27,7 @@ class AffiliateLinkController extends Controller
             ->first();
 
         if (!$item) {
-            return response()->json(['message' => 'Item not found'], 404);
+            return response()->json(['error' => true, 'message' => 'Item not found'], 404);
         }
 
         $result = $this->affiliateService->generateAffiliateLink($item, $request->user());
@@ -55,7 +55,7 @@ class AffiliateLinkController extends Controller
                 }
             ])
             ->where('user_id', $user->id)
-            ->get();
+            ->paginate($request->per_page ?? 10);
 
         return AffiliateLinkList::collection($list);
     }
@@ -85,5 +85,37 @@ class AffiliateLinkController extends Controller
     public function trackLink()
     {
         return response()->json();
+    }
+
+    public function updateLink($code, Request $request)
+    {
+
+        $link  = AffiliateLink::query()
+            ->where('user_id', $request->user()->id)
+            ->where('code', $code)
+            ->first();
+
+        if (!$link)
+            return response()->json(['error' => true, 'message' => 'Invalid link'], 422);
+
+        $link->status = !$link->status;
+        $link->save();
+        return response()->json(['success' => true]);
+    }
+
+    public function submitAffiliateRequest(Request $request)
+    {
+        $user = $request->user();
+        if ($user->affiliate_request_approved_at || $user->affiliate_requested_at) {
+            return response()->json(['error' => true, 'message' => 'Already Affiliate Requested or Approved'], 422);
+        }
+
+        $user->affiliate_requested_at = now();
+
+        if (!$user->save()) {
+            return response()->json(['error' => true, 'message' => 'Affiliate Request Failed'], 422);
+        }
+
+        return response()->json(['success' => true]);
     }
 }

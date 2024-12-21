@@ -27,27 +27,27 @@ class CustomerController extends Controller
     }
     public function customer_list(Request $request)
     {
-        $zone_id=  $request->zone_id ?? null;
-        $filter=  $request->filter ?? null;
-        $order_wise=  $request->order_wise ?? null;
-        $show_limit=  $request->show_limit ?? null;
+        $zone_id =  $request->zone_id ?? null;
+        $filter =  $request->filter ?? null;
+        $order_wise =  $request->order_wise ?? null;
+        $show_limit =  $request->show_limit ?? null;
         $key = [];
         if ($request->search) {
             $key = explode(' ', $request['search']);
         }
 
         $order_date_start = null;
-        $order_date_end =null;
+        $order_date_end = null;
 
-        $join_date_start =null;
+        $join_date_start = null;
         $join_date_end = null;
 
-        if($request?->order_date){
+        if ($request?->order_date) {
             list($order_date_start, $order_date_end) = explode(' - ', $request?->order_date);
             $order_date_start = Carbon::createFromFormat('m/d/Y', $order_date_start)->startOfDay();
             $order_date_end = Carbon::createFromFormat('m/d/Y', $order_date_end)->endOfDay();
         }
-        if($request?->join_date){
+        if ($request?->join_date) {
             list($join_date_start, $join_date_end) = explode(' - ', $request?->join_date);
             $join_date_start = Carbon::createFromFormat('m/d/Y', $join_date_start)->startOfDay();
             $join_date_end = Carbon::createFromFormat('m/d/Y', $join_date_end)->endOfDay();
@@ -59,54 +59,94 @@ class CustomerController extends Controller
         $customers = User::when(count($key) > 0, function ($query) use ($key) {
             foreach ($key as $value) {
                 $query->orWhere('f_name', 'like', "%{$value}%")
-                    ->orWhere('l_name', 'like', "%{$value}%")
-                    ->orWhere('email', 'like', "%{$value}%")
-                    ->orWhere('phone', 'like', "%{$value}%");
+                ->orWhere('l_name', 'like', "%{$value}%")
+                ->orWhere('email', 'like', "%{$value}%")
+                ->orWhere('phone', 'like', "%{$value}%");
             };
         })->withcount('orders')
 
-        ->when(isset($request->join_date) , function ($query) use($join_date_start, $join_date_end) {
+            ->when(isset($request->join_date), function ($query) use ($join_date_start, $join_date_end) {
             $query->WhereBetween('created_at', [$join_date_start, $join_date_end]);
         })
-        ->when(isset($request->order_date) , function ($query) use($order_date_start, $order_date_end) {
-            $query->wherehas('orders',function ($query) use($order_date_start, $order_date_end){
-                $query->WhereBetween('created_at', [$order_date_start, $order_date_end]);
-            });
-        })
+            ->when(isset($request->order_date), function ($query) use ($order_date_start, $order_date_end) {
+                $query->wherehas('orders', function ($query) use ($order_date_start, $order_date_end) {
+                    $query->WhereBetween('created_at', [$order_date_start, $order_date_end]);
+                });
+            })
 
-        ->when(isset($zone_id) && is_numeric($zone_id) , function ($query) use($zone_id){
-            $query->where('zone_id' ,$zone_id);
-        })
-        ->when(isset($filter) && $filter == 'active' , function ($query) {
-            $query->where('status' ,1);
-        })
-        ->when(isset($filter) && $filter == 'blocked' , function ($query) {
-            $query->where('status' ,0);
-        })
-        ->when(isset($filter) && $filter == 'new' , function ($query) {
-            $query->whereDate('created_at', '>=', now()->subDays(30)->format('Y-m-d'));
-        })
-        ->when(isset($order_wise) && $order_wise == 'top' , function ($query) {
-            $query->orderBy('orders_count', 'desc');
-        })
-        ->when(isset($order_wise) && $order_wise == 'least' , function ($query) {
-            $query->orderBy('orders_count', 'asc');
-        })
-        ->when(isset($order_wise) && $order_wise == 'latest' , function ($query) {
-            $query->latest();
-        })
-        ->when(isset($order_wise) && $order_wise == 'oldest' , function ($query) {
-            $query->oldest();
-        })
+            ->when(isset($zone_id) && is_numeric($zone_id), function ($query) use ($zone_id) {
+                $query->where('zone_id', $zone_id);
+            })
+            ->when(isset($filter) && $filter == 'active', function ($query) {
+                $query->where('status', 1);
+            })
+            ->when(isset($filter) && $filter == 'blocked', function ($query) {
+                $query->where('status', 0);
+            })
+            ->when(isset($filter) && $filter == 'new', function ($query) {
+                $query->whereDate('created_at', '>=', now()->subDays(30)->format('Y-m-d'));
+            })
+            ->when(isset($order_wise) && $order_wise == 'top', function ($query) {
+                $query->orderBy('orders_count', 'desc');
+            })
+            ->when(isset($order_wise) && $order_wise == 'least', function ($query) {
+                $query->orderBy('orders_count', 'asc');
+            })
+            ->when(isset($order_wise) && $order_wise == 'latest', function ($query) {
+                $query->latest();
+            })
+            ->when(isset($order_wise) && $order_wise == 'oldest', function ($query) {
+                $query->oldest();
+            })
 
-        ->when(isset($order_wise) && $order_wise == 'order_amount', function ($query) {
-            $query->withSum('orders as total_order_amount', 'order_amount')
+            ->when(isset($order_wise) && $order_wise == 'order_amount', function ($query) {
+                $query->withSum('orders as total_order_amount', 'order_amount')
                 ->orderByDesc('total_order_amount');
-        })
-        ->when(!$order_wise, function ($query) {
-            $query->orderBy('orders_count', 'desc');
-        });
+            })
+            ->when(!$order_wise, function ($query) {
+                $query->orderBy('orders_count', 'desc');
+            });
 
+
+        if (isset($show_limit) && $show_limit > 0) {
+            $customers = $customers->take($show_limit)->get();
+            $perPage = config('default_pagination');
+            $page =  $request?->page ?? 1;
+            $offset = ($page - 1) * $perPage;
+            $itemsForCurrentPage = $customers->slice($offset, $perPage);
+            $customers = new \Illuminate\Pagination\LengthAwarePaginator(
+                $itemsForCurrentPage,
+                $customers->count(),
+                $perPage,
+                $page,
+                ['path' => Paginator::resolveCurrentPath(), 'query' => request()->query()]
+            );
+        } else {
+            $customers = $customers->paginate(config('default_pagination'));
+        }
+
+
+        return view('admin-views.customer.list', compact('customers'));
+    }
+
+    public function affiliateList(Request $request)
+    {
+        $show_limit =  $request->show_limit ?? null;
+        $key = [];
+        if ($request->search) {
+            $key = explode(' ', $request['search']);
+        }
+
+        $customers = User::when(count($key) > 0, function ($query) use ($key) {
+            foreach ($key as $value) {
+                $query->orWhere('f_name', 'like', "%{$value}%")
+                ->orWhere('l_name', 'like', "%{$value}%")
+                ->orWhere('email', 'like', "%{$value}%")
+                ->orWhere('phone', 'like', "%{$value}%");
+            };
+        })
+            ->whereNotNull('affiliate_requested_at')
+            ->orderBy('affiliate_requested_at', 'desc');
 
         if(isset($show_limit) && $show_limit > 0 ){
             $customers= $customers->take($show_limit)->get();
@@ -128,7 +168,7 @@ class CustomerController extends Controller
         }
 
 
-        return view('admin-views.customer.list', compact('customers'));
+        return view('admin-views.customer.affiliate-list', compact('customers'));
     }
 
     public function status(User $customer, Request $request)
@@ -197,6 +237,35 @@ class CustomerController extends Controller
         Toastr::success(translate('messages.customer') . translate('messages.status_updated'));
         return back();
     }
+
+    public function approveAffiliateRequest(User $customer, Request $request)
+    {
+        $customer->affiliate_request_approved_at = now();
+        $customer->save();
+
+        try {
+
+            $data = [
+                'title' => translate('messages.affiliate_request_approved'),
+                'description' => translate('messages.your_affiliate_request_has_been_approved'),
+                'type' => 'unblock'
+            ];
+            Helpers::send_push_notif_to_device($customer->cm_firebase_token, $data);
+
+            DB::table('user_notifications')->insert([
+                'data' => json_encode($data),
+                'user_id' => $customer->id,
+                'created_at' => now(),
+                'updated_at' => now()
+            ]);
+        } catch (\Exception $e) {
+            Toastr::warning(translate('messages.push_notification_faild'));
+        }
+
+        Toastr::success(translate('messages.customer') . translate('messages.request_approved'));
+        return back();
+    }
+
 
     public function search(Request $request)
     {

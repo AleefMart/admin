@@ -229,6 +229,20 @@ class Helpers
         return $data;
     }
 
+    public static function getActualProductCoin($item)
+    {
+        $proStoreId = self::get_business_data('pro_store_id');
+        $user = auth('api')->user();
+
+        if ((int)$proStoreId !== (int)$item->store_id) return  $item->coin;
+
+        if ($user && !$user->pro_activated_at && $user->affiliate_request_approved_at && $item->affiliate_coin > 0) {
+            return  $item->affiliate_coin;
+        }
+
+        return $item->coin;
+    }
+
     public static function product_data_formatting($data, $multi_data = false, $trans = false, $local = 'en' , $temp_product=false)
     {
         $storage = [];
@@ -303,7 +317,7 @@ class Helpers
                 $item['is_basic'] =  (int) $item->pharmacy_item_details?->is_basic ?? 0;
                 $item['is_prescription_required'] =  (int) $item->pharmacy_item_details?->is_prescription_required ?? 0;
                 $item['halal_tag_status'] =  (int) $item->store->storeConfig?->halal_tag_status??0;
-                $item['coin'] = (int) $item->coin;
+                $item['coin'] = (int) self::getActualProductCoin($item);
 
                 $item->store['self_delivery_system'] = (int) $item->store->sub_self_delivery;
 

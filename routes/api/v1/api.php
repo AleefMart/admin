@@ -344,6 +344,8 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
 
             Route::group(['prefix' => 'affiliate'], function () {
                 Route::post('generate-link', 'AffiliateLinkController@generateLink');
+                Route::post('request', 'AffiliateLinkController@submitAffiliateRequest');
+                Route::post('link/{code}/update', 'AffiliateLinkController@updateLink');
                 Route::get('link/list', 'AffiliateLinkController@getList');
                 Route::get('link/details/{affiliateLinkId}', 'AffiliateLinkController@getLinkDetails');
             });

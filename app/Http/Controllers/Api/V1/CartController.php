@@ -97,7 +97,7 @@ class CartController extends Controller
         $cart->add_on_qtys = isset($request->add_on_qtys)?json_encode($request->add_on_qtys):json_encode([]);
         $cart->item_type = $request->model;
         $cart->price = $item->price;
-        $cart->coin = $request->quantity * ($item->coin ?? 0);
+        $cart->coin = $request->quantity * (Helpers::getActualProductCoin($item));
         $cart->quantity = $request->quantity;
         $cart->variation = isset($request->variation)?json_encode($request->variation):json_encode([]);
         $cart->save();
@@ -148,7 +148,7 @@ class CartController extends Controller
         $cart->add_on_qtys = isset($request->add_on_qtys)?json_encode($request->add_on_qtys):$cart->add_on_qtys;
         $cart->price = $request->price;
         $cart->quantity = $request->quantity;
-        $cart->coin = $request->quantity * ($item->coin ?? 0);
+        $cart->coin = $request->quantity * (Helpers::getActualProductCoin($item));
         $cart->variation = isset($request->variation)?json_encode($request->variation):$cart->variation;
         $cart->save();
 

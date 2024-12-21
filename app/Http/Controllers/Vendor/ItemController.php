@@ -38,20 +38,23 @@ class ItemController extends Controller
 {
     public function index()
     {
-        if(!Helpers::get_store_data()->item_section && Helpers::get_store_data()->store_business_model == 'commission')
+        $store =  Helpers::get_store_data();
+
+        if (!$store->item_section && $store->store_business_model == 'commission')
         {
             Toastr::warning(translate('messages.permission_denied'));
             return back();
-        }
-        elseif (!Helpers::get_store_data()->item_section &&  in_array(Helpers::get_store_data()->store_business_model ,['subscription','unsubscribed'])) {
+        } elseif (!$store->item_section &&  in_array($store->store_business_model, ['subscription', 'unsubscribed'])) {
             Toastr::warning(translate('You_have_reached_the_maximum_limit_of_item_uploads_allowed_in_your_subscription_package'));
             return back();
         }
-        $categories = Category::where(['position' => 0])->module(Helpers::get_store_data()->module_id)->get();
+        $categories = Category::where(['position' => 0])->module($store->module_id)->get();
         $conditions = CommonCondition::get(['id','name']);
         $brands = Brand::all();
-        $module_data = config('module.'. Helpers::get_store_data()->module->module_type);
-        return view('vendor-views.product.index', compact('categories','module_data','conditions','brands'));
+        $module_data = config('module.' . $store->module->module_type);
+        $is_main_pro_store = Helpers::get_business_settings('pro_store_id') == $store->id;
+
+        return view('vendor-views.product.index', compact('categories', 'module_data', 'conditions', 'brands', 'is_main_pro_store'));
     }
 
     public function store(Request $request)
@@ -79,6 +82,7 @@ class ItemController extends Controller
             'description.0' => 'required',
             'discount' => 'required|numeric|min:0',
             'coin' => 'required|numeric|min:1',
+            'affiliate_coin' => 'nullable|numeric|min:0',
             'affiliate_commission_rate' => 'required_if:is_affiliate,1|nullable|numeric|min:1',
             'affiliate_type' => ['required_if:is_affiliate,1', 'nullable', Rule::enum(AffiliateCommissionTypeEnum::class)],
             'affiliate_expires' => 'nullable|date|after:today',
@@ -247,6 +251,7 @@ class ItemController extends Controller
         $food = new Item;
         $food->name = $request->name[array_search('default', $request->lang)];
         $food->coin = $request->coin;
+        $food->affiliate_coin = $request->affiliate_coin ?? 0;
         if($request->is_affiliate == 1)
         {
             $food->is_affiliate = 1 ;
@@ -444,8 +449,8 @@ class ItemController extends Controller
 
     public function edit(Request $request,$id)
     {
-
-        if(!Helpers::get_store_data()->item_section && Helpers::get_store_data()->product_uploaad_check == 'commission')
+        $store = Helpers::get_store_data();
+        if (!$store->item_section && $store->product_uploaad_check == 'commission')
         {
             Toastr::warning(translate('messages.permission_denied'));
             return back();
@@ -465,13 +470,15 @@ class ItemController extends Controller
             $product = $product->findOrFail($id);
         }
         $product_category = json_decode($product->category_ids);
-        $categories = Category::where(['parent_id' => 0])->module(Helpers::get_store_data()->module_id)->get();
-        $module_data = config('module.'. Helpers::get_store_data()->module->module_type);
+        $categories = Category::where(['parent_id' => 0])->module($store->module_id)->get();
+        $module_data = config('module.' . $store->module->module_type);
         $conditions = CommonCondition::get(['id','name']);
         $brands = Brand::all();
 
+        $is_main_pro_store = Helpers::get_business_settings('pro_store_id') == $store->id;
+
         $affiliateTypes = AffiliateCommissionTypeEnum::getAffiliateCommissionType();
-        return view('vendor-views.product.edit', compact('product', 'product_category', 'categories', 'module_data', 'temp_product', 'conditions', 'brands', 'affiliateTypes'));
+        return view('vendor-views.product.edit', compact('product', 'product_category', 'categories', 'module_data', 'temp_product', 'conditions', 'brands', 'affiliateTypes', 'is_main_pro_store'));
     }
 
     public function status(Request $request)
@@ -530,6 +537,7 @@ class ItemController extends Controller
             'description.0' => 'required',
             'discount' => 'required|numeric|min:0',
             'coin' => 'required|numeric|min:1',
+            'affiliate_coin' => 'nullable|numeric|min:0',
             'affiliate_commission_rate' => 'required_if:is_affiliate,1|nullable|numeric|min:0',
             'affiliate_expires' => 'nullable|date|after:today',
             'affiliate_type' => ['required_if:is_affiliate,1', 'nullable', Rule::enum(AffiliateCommissionTypeEnum::class)],
@@ -611,6 +619,7 @@ class ItemController extends Controller
         $p = Item::find($id);
         $p->name = $request->name[array_search('default', $request->lang)];
         $p->coin  = $request->coin;
+        $p->affiliate_coin  = $request->affiliate_coin ?? 0;
         $p->is_affiliate = $request->is_affiliate ?? 0;
         $p->affiliate_expires_at = $request->affiliate_expires_at ?? null;
         $p->affiliate_commission_rate = $request->affiliate_commission_rate ?? 0;

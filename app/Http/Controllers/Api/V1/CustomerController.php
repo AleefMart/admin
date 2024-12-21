@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
 use App\Models\BusinessSetting;
+use App\Services\AccountProService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
@@ -190,7 +191,11 @@ class CustomerController extends Controller
         $user->current_language_key = $current_language;
         $user->save();
 
+        $proService =  new AccountProService($user);
+
         $data = $request->user();
+        $data['pro'] = $proService->getProAccountStatus();
+
         $data['userinfo'] = $data->userinfo;
         $data['order_count'] = (integer)$request->user()->orders()->count();
         $data['member_since_days'] = (integer)$request->user()->created_at->diffInDays();

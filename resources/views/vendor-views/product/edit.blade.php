@@ -216,7 +216,15 @@
                                                 placeholder="enter coin amount, Ex: 10 or 100" required>
                                     </div>
                                 </div>
-
+                            @if($is_main_pro_store)
+                                <div class="col-sm-6 col-lg-4">
+                                    <div class="form-group mb-0">
+                                        <label class="input-label" for="exampleFormControlInput1">{{translate('messages.affiliate_request_get_coin')}}</label>
+                                        <input type="number" value="{{$product->affiliate_coin}}" name="affiliate_coin" class="form-control"
+                                                placeholder="enter coin amount, Ex: 10 or 100" required>
+                                    </div>
+                                </div>
+                            @endif
 
                                 <div class="col-sm-6 col-lg-4 showAffiliate">
 
