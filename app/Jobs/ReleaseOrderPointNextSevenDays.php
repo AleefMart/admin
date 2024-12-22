@@ -20,7 +20,7 @@ class ReleaseOrderPointNextSevenDays implements ShouldQueue
     /**
      * Create a new job instance.
      */
-    public function __construct(public Order $order) {}
+    public function __construct(public Order $order, public $onlyReleaseLoyaltyPoint = false) {}
 
     /**
      * Execute the job.
@@ -29,15 +29,22 @@ class ReleaseOrderPointNextSevenDays implements ShouldQueue
     {
 
         if ($this->order->order_status == 'delivered'  && $this->order->payment_status == 'paid') {
+
             $orderService = new OrderService($this->order);
-            $orderService->finalCalculationLoyaltyPointAfterDelivered();
-            $orderService->finalCalculationCashBackRewardAfterDelivered();
+            if ($this->onlyReleaseLoyaltyPoint) {
+                $orderService->finalCalculationLoyaltyPointAfterDelivered();
+            } else {
+                $orderService->finalCalculationLoyaltyPointAfterDelivered();
+                $orderService->finalCalculationCashBackRewardAfterDelivered();
 
-            $affiliateService =  new AffiliateService;
-            $affiliateService->finalCalculationAffiliatePointAfterDelivered($this->order);
+                $affiliateService =  new AffiliateService;
+                $affiliateService->finalCalculationAffiliatePointAfterDelivered($this->order);
 
-            $refererService = new RefererPointService;
-            $refererService->finalCalculationPurchaseReferPointAfterDelivered($this->order);
+                $refererService = new RefererPointService;
+                $refererService->finalCalculationPurchaseReferPointAfterDelivered($this->order);
+            }
+
+        
         } else {
             $this->fail("Job Failed to Pending Point Distribute,  Order Status {$this->order->order_status} and payment : {$this->order->payment_status}");
         }

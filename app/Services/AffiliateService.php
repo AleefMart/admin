@@ -139,8 +139,6 @@ class AffiliateService
             ->where('status', 0)
             ->first();
 
-        $user = $loyalty->user;
-
         $storeCoin = StoreCoinTransaction::query()
             ->with('store')
             ->where('action', TransactionTypeEnum::PRODUCT_AFFILIATE->value)
@@ -149,10 +147,12 @@ class AffiliateService
             ->where('status', 0)
             ->first();
 
-        if (!$loyalty || !$storeCoin || !$user) {
-            logs()->error('Failed to Update Status for Loyalty/Store Coin/User, can not find data for Affiliate', ['order' => $order]);
+        if (!$loyalty || !$storeCoin) {
+            logs()->error('Failed to Update Status for Loyalty/Store Coin, can not find data for Affiliate', ['order' => $order]);
             return;
         }
+
+        $user = $loyalty->user;
 
         try {
 

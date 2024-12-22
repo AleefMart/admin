@@ -102,6 +102,7 @@ class OrderService
             ->where('transaction_type', TransactionTypeEnum::ORDER_PLACE->value)
             ->whereJsonContains('payload->store_id', $this->store->id)
             ->whereJsonContains('payload->order_id', $this->order->id)
+            ->where('status', 0)
             ->first();
 
 
@@ -111,6 +112,7 @@ class OrderService
             ->where('action', TransactionTypeEnum::ORDER_PLACE->value)
             ->where('store_id', $this->store->id)
             ->whereJsonContains('payload->order_id', $this->order->id)
+            ->where('status', 0)
             ->first();
 
         if (!$loyalty || !$storeCoin) {
@@ -159,6 +161,7 @@ class OrderService
             ->where('user_id', $this->customer->id)
             ->where('transaction_type', TransactionTypeEnum::CASHBACK_REWARD->value)
             ->whereJsonContains('payload->order_id', $this->order->id)
+            ->where('status', 0)
             ->first();
 
         if (!$loyalty) {
