@@ -32,6 +32,7 @@ class CoinDistributedJob
 
         $orderService = new OrderService($this->order);
         $orderService->distributePointToUser();
+        $orderService->distributeCashBackPointToProUser();
 
         $affiliateService =  new AffiliateService;
         $affiliateService->disburseAffiliateIncomeToUser($this->order);

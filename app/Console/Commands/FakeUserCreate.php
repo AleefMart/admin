@@ -30,6 +30,15 @@ class FakeUserCreate extends Command
     {
         DB::statement('SET FOREIGN_KEY_CHECKS=0');
         DB::table('users')->truncate();
+        DB::table('loyalty_point_transactions')->truncate();
+        DB::table('store_coin_transactions')->truncate();
+        DB::table('affiliate_links')->truncate();
+        DB::table('affiliate_trackings')->truncate();
+        DB::table('stores')->update([
+            'coin' => 0
+        ]);
+        DB::table('orders')->truncate();
+        DB::table('order_details')->truncate();
 
         $users = [];
 

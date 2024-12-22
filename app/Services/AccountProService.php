@@ -34,7 +34,7 @@ class AccountProService
             ->where('user_id', $this->user->id)
             ->where('transaction_type', TransactionTypeEnum::ORDER_PLACE->value)
             ->whereJsonContains('payload->store_id', $this->proStoreId)
-            ->paginate(20);
+            ->paginate(request('per_page', 10));
 
         return ProCoinTransactionsResource::collection($loyaltyPointTransactions);
     }

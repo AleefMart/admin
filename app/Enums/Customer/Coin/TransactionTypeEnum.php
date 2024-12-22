@@ -29,8 +29,8 @@ enum TransactionTypeEnum : string {
             self::PRODUCT_VIEW_ACTION,
             self::PRODUCT_WISH_ACTION,
             self::STORE_WISH_ACTION,
-            self::RATING_ACTION,
-            self::REVIEW_ACTION
+            // self::RATING_ACTION,
+            // self::REVIEW_ACTION
         ];
 
         return array_column($action,'value');

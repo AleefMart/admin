@@ -88,8 +88,15 @@ class StoreCoinService
         return match ($loyaltyPointTransaction->transaction_type) {
 
             StoreCoinActionEnum::ORDER_PLACE->value => ['order_id' => $loyaltyPointTransaction->payload['order_id']],
-            StoreCoinActionEnum::RATING_ACTION->value => ['item_id' => $loyaltyPointTransaction->payload['item_id']],
-            StoreCoinActionEnum::REVIEW_ACTION->value => ['order_id' => $loyaltyPointTransaction->payload['order_id']],
+            StoreCoinActionEnum::RATING_ACTION->value => [
+                'item_id' => $loyaltyPointTransaction->payload['item_id'],
+                'order_id' => $loyaltyPointTransaction->payload['order_id'],
+            ],
+            StoreCoinActionEnum::REVIEW_ACTION->value => [
+                'order_id' => $loyaltyPointTransaction->payload['order_id'],
+                'item_id' => $loyaltyPointTransaction->payload['item_id'],
+
+            ],
             StoreCoinActionEnum::PRODUCT_VIEW_ACTION->value => ['item_id' => $loyaltyPointTransaction->payload['item_id']],
             StoreCoinActionEnum::PRODUCT_WISH_ACTION->value => ['item_id' => $loyaltyPointTransaction->payload['item_id']],
             StoreCoinActionEnum::STORE_WISH_ACTION->value => ['store_id' => $loyaltyPointTransaction->payload['store_id']],

@@ -326,8 +326,9 @@ class OrderLogic
                             info($ex->getMessage());
                         }
                     }
-
-                   $create_loyalty_point_transaction= CustomerLogic::create_loyalty_point_transaction($order->user_id, $order->id, $order->order_amount, 'order_place');
+                    //Here WE WILL GIVE CUSTOM POINT TO CUSTOMER
+                    //    $create_loyalty_point_transaction= CustomerLogic::create_loyalty_point_transaction($order->user_id, $order->id, $order->order_amount, 'order_place');
+                    $create_loyalty_point_transaction = 0;
                     if($create_loyalty_point_transaction > 0) {
                         $notification_data = [
                             'title' => translate('messages.Congratulation'),
@@ -653,5 +654,4 @@ class OrderLogic
 
         return true;
     }
-
 }

@@ -15,12 +15,14 @@ class ProCoinTransactionsResource extends JsonResource
     public function toArray(Request $request): array
     {
         return [
+            'transaction_id' => $this->transaction_id,
             'credit' => $this->credit,
+            'debit' => $this->debit,
             'balance' => $this->balance,
-            'transaction_type' => $this->transaction_type,
+            'transaction_type' => strtoupper($this->transaction_type),
             'order_id' => $this->payload['order_id'] ?? null,
             'created_at' => $this->created_at,
-            'status' => $this->status == 1 ? 'credited' : 'pending'
+            'status' => $this->status
         ];
     }
 }

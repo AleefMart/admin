@@ -60,13 +60,24 @@ class Order extends Model
         });
 
         static::created(function ($order) {
+
+            $customer = $order->customer;
+            if (!$customer->isProAccount() && $customer->affiliate_request_approved_at) {
+                return;
+            }
+
             ReleaseOrderPointNextSevenDays::dispatch($order)->delay(now()->addDays(7));
+            
         });
 
         static::updated(function ($order) {
 
             if ($order->wasChanged('order_status') && $order->order_status == 'delivered') {
 
+                $customer = $order->customer;
+                if (!$customer->isProAccount() && $customer->affiliate_request_approved_at) {
+                    ReleaseOrderPointNextSevenDays::dispatch($order);
+                }
             }
         });
     }

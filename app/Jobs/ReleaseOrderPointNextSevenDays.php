@@ -31,6 +31,7 @@ class ReleaseOrderPointNextSevenDays implements ShouldQueue
         if ($this->order->order_status == 'delivered'  && $this->order->payment_status == 'paid') {
             $orderService = new OrderService($this->order);
             $orderService->finalCalculationLoyaltyPointAfterDelivered();
+            $orderService->finalCalculationCashBackRewardAfterDelivered();
 
             $affiliateService =  new AffiliateService;
             $affiliateService->finalCalculationAffiliatePointAfterDelivered($this->order);
