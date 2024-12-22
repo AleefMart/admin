@@ -600,6 +600,13 @@
                     </li>
 
                     @if(\App\CentralLogics\Helpers::employee_module_permission_check('report'))
+                    <li class="navbar-vertical-aside-has-menu {{ Request::is('vendor/report/coin-report') ? 'active' : '' }}">
+                        <a class="nav-link " href="{{ route('vendor.report.coin-report') }}" title="{{ translate('messages.coin_report') }}">
+                            <span class="tio-money nav-icon"></span>
+                            <span class="text-truncate">{{ translate('messages.coin_report') }}</span>
+                        </a>
+                    </li>
+
                     <li class="navbar-vertical-aside-has-menu {{ Request::is('vendor/report/expense-report') ? 'active' : '' }}">
                         <a class="nav-link " href="{{ route('vendor.report.expense-report') }}" title="{{ translate('messages.expense_report') }}">
                             <span class="tio-money nav-icon"></span>

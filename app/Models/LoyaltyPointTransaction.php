@@ -1,10 +1,12 @@
 <?php
 namespace App\Models;
 
+use App\Traits\ReportFilter;
 use Illuminate\Database\Eloquent\Model;
 
 class LoyaltyPointTransaction extends Model
 {
+    use ReportFilter;
     public $timestamps = false;
 
     protected $casts = [

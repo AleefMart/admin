@@ -65,6 +65,7 @@ class DashboardController extends Controller
                 $item= $items->orderby('stock')->latest()->first();
             }
 
+        $data['coin'] = Helpers::get_store_data()->coin;
 
         return view('vendor-views.dashboard', compact('data', 'earning', 'commission', 'params','out_of_stock_count','item'));
     }

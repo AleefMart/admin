@@ -512,6 +512,8 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 Route::post('update-settings', 'CustomerController@update_settings')->name('update-settings');
                 Route::get('export', 'CustomerController@export')->name('export');
                 Route::get('order-export', 'CustomerController@customer_order_export')->name('order-export');
+                Route::get('select-search', 'CustomerController@getCustomerForSelectSearch')->name('select-search');
+                
             });
         });
         //Pos system
@@ -682,6 +684,12 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::group(['prefix' => 'report', 'as' => 'report.', 'middleware' => ['module:report']], function () {
                 Route::get('order', 'ReportController@order_index')->name('order');
                 Route::get('day-wise-report', 'ReportController@day_wise_report')->name('day-wise-report');
+
+                Route::get('store-coin-report', 'ReportController@storeCoinReport')->name('store-coin-report');
+                Route::get('store-coin-export', 'ReportController@storeCoinExport')->name('store-coin-export');
+
+                Route::get('customer-coin-report', 'ReportController@customerCoinReport')->name('customer-coin-report');
+                Route::get('user-coin-export', 'ReportController@customerCoinExport')->name('user-coin-export');
                 Route::get('item-wise-report', 'ReportController@item_wise_report')->name('item-wise-report');
                 Route::get('item-wise-export', 'ReportController@item_wise_export')->name('item-wise-export');
                 Route::post('item-wise-report-search', 'ReportController@item_search')->name('item-wise-report-search');

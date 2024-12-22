@@ -44,6 +44,9 @@
 
                 <div class="my-resturant--content">
                     <span class="d-block mb-1 pb-1">
+                        <strong> {{translate('messages.coin')}} :</strong>{{$shop->coin}}
+                    </span>
+                    <span class="d-block mb-1 pb-1">
                         <strong> {{translate('messages.name')}} :</strong>{{$shop->name}}
                     </span>
                     <span class="d-block mb-1 pb-1">

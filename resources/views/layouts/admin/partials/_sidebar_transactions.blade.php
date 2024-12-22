@@ -121,6 +121,24 @@
 
                 <!-- Report -->
                 @if (\App\CentralLogics\Helpers::module_permission_check('report'))
+
+                <li class="nav-item">
+                    <small class="nav-subtitle" title="{{ translate('messages.coin_transactions') }}">{{ translate('messages.coin_transactions') }}</small>
+                    <small class="tio-more-horizontal nav-subtitle-replacer"></small>
+                </li>
+
+                <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/transactions/report/store-coin-report') ? 'active' : '' }}">
+                    <a class="nav-link " href="{{ route('admin.transactions.report.store-coin-report') }}" title="{{ translate('messages.store_coin_report') }}">
+                        <span class="tio-chart-bar-1 nav-icon"></span>
+                        <span class="text-truncate">{{ translate('messages.store_coin_report') }}</span>
+                    </a>
+                </li>
+                <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/transactions/report/customer-coin-report') ? 'active' : '' }}">
+                    <a class="nav-link " href="{{ route('admin.transactions.report.customer-coin-report') }}" title="{{ translate('messages.customer_coin_report') }}">
+                        <span class="tio-chart-bar-1 nav-icon"></span>
+                        <span class="text-truncate">{{ translate('messages.customer_coin_report') }}</span>
+                    </a>
+                </li>
                 <li class="nav-item">
                     <small class="nav-subtitle" title="{{ translate('messages.report_and_analytics') }}">{{ translate('messages.report_and_analytics') }}</small>
                     <small class="tio-more-horizontal nav-subtitle-replacer"></small>

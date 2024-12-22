@@ -9,7 +9,9 @@ use App\Models\WithdrawalMethod;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\Exports\ExpenseReportExport;
+use App\Exports\StoreCoinExport;
 use App\Http\Controllers\Controller;
+use App\Models\StoreCoinTransaction;
 use Maatwebsite\Excel\Facades\Excel;
 use Rap2hpoutre\FastExcel\FastExcel;
 
@@ -64,6 +66,41 @@ class ReportController extends Controller
         return view('vendor-views.report.expense-report', compact('expense','from','to','filter'));
     }
 
+
+    public function coinReport(Request $request)
+    {
+        $from =  null;
+        $to = null;
+        $filter = $request->query('filter', 'all_time');
+        if ($filter == 'custom') {
+            $from = $request->from ?? null;
+            $to = $request->to ?? null;
+        }
+        $key = explode(' ', $request['search']);
+        $transactions = StoreCoinTransaction::with('user')->where('store_id', Helpers::get_store_id())
+            ->when(isset($from) && isset($to) && $from != null && $to != null && $filter == 'custom', function ($query) use ($from, $to) {
+                return $query->whereBetween('created_at', [$from . " 00:00:00", $to . " 23:59:59"]);
+            })
+            ->when(isset($filter) && $filter == 'this_year', function ($query) {
+                return $query->whereYear('created_at', now()->format('Y'));
+            })
+            ->when(isset($filter) && $filter == 'this_month', function ($query) {
+                return $query->whereMonth('created_at', now()->format('m'))->whereYear('created_at', now()->format('Y'));
+            })
+            ->when(isset($filter) && $filter == 'this_month', function ($query) {
+                return $query->whereMonth('created_at', now()->format('m'))->whereYear('created_at', now()->format('Y'));
+            })
+            ->when(isset($filter) && $filter == 'previous_year', function ($query) {
+                return $query->whereYear('created_at', date('Y') - 1);
+            })
+            ->when(isset($filter) && $filter == 'this_week', function ($query) {
+                return $query->whereBetween('created_at', [now()->startOfWeek()->format('Y-m-d H:i:s'), now()->endOfWeek()->format('Y-m-d H:i:s')]);
+            })
+            ->orderBy('created_at', 'desc')
+            ->paginate(config('default_pagination'))->withQueryString();
+        $coin  = Helpers::get_store_data()->coin ?? 0;
+        return view('vendor-views.report.coin-report', compact('transactions', 'from', 'to', 'filter', 'coin'));
+    }
 
 
 
@@ -126,6 +163,54 @@ class ReportController extends Controller
             return Excel::download(new ExpenseReportExport($data), 'ExpenseReport.csv');
         }
 
+    }
+
+    public function coinReportExport(Request $request)
+    {
+        $from =  null;
+        $to = null;
+        $filter = $request->query('filter', 'all_time');
+        if ($filter == 'custom') {
+            $from = $request->from ?? null;
+            $to = $request->to ?? null;
+        }
+        $key = explode(' ', $request['search']);
+        $transactions = StoreCoinTransaction::with('user')->where('store_id', Helpers::get_store_id())
+            ->when(isset($from) && isset($to) && $from != null && $to != null && $filter == 'custom', function ($query) use ($from, $to) {
+                return $query->whereBetween('created_at', [$from . " 00:00:00", $to . " 23:59:59"]);
+            })
+            ->when(isset($filter) && $filter == 'this_year', function ($query) {
+                return $query->whereYear('created_at', now()->format('Y'));
+            })
+            ->when(isset($filter) && $filter == 'this_month', function ($query) {
+                return $query->whereMonth('created_at', now()->format('m'))->whereYear('created_at', now()->format('Y'));
+            })
+            ->when(isset($filter) && $filter == 'this_month', function ($query) {
+                return $query->whereMonth('created_at', now()->format('m'))->whereYear('created_at', now()->format('Y'));
+            })
+            ->when(isset($filter) && $filter == 'previous_year', function ($query) {
+                return $query->whereYear('created_at', date('Y') - 1);
+            })
+            ->when(isset($filter) && $filter == 'this_week', function ($query) {
+                return $query->whereBetween('created_at', [now()->startOfWeek()->format('Y-m-d H:i:s'), now()->endOfWeek()->format('Y-m-d H:i:s')]);
+            })
+            ->orderBy('created_at', 'desc')
+            ->get();
+
+
+        $data = [
+            'transactions' => $transactions,
+            'from' => (($filter == 'custom') && $from) ? $from : null,
+            'to' => (($filter == 'custom') && $to) ? $to : null,
+            'filter' => $filter,
+            'type' => 'store',
+        ];
+
+        if ($request->type == 'excel') {
+            return Excel::download(new StoreCoinExport($data), 'CoinReport.xlsx');
+        } else if ($request->type == 'csv') {
+            return Excel::download(new StoreCoinExport($data), 'CoinReport.csv');
+        }
     }
 
     public function disbursement_report(Request $request)
@@ -229,7 +314,5 @@ class ReportController extends Controller
             return Excel::download(new DisbursementVendorReportExport($data), 'DisbursementReport.csv');
         }
         return Excel::download(new DisbursementVendorReportExport($data), 'DisbursementReport.xlsx');
-
     }
-
 }

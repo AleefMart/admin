@@ -1,5 +1,15 @@
 <div class="col-sm-6 col-lg-3">
     <!-- Card -->
+    <a class="resturant-card dashboard--card card--bg-5" href="{{route('vendor.report.coin-report')}}">
+       <h4 class="title">{{$data['coin']}}</h4>
+       <span class="subtitle">{{translate('messages.current_coin')}}</span>
+       <img src="{{asset('public/assets/admin/img/report/new/trx1.png')}}" alt="img" class="resturant-icon">
+    </a>
+    <!-- End Card -->
+</div>
+
+<div class="col-sm-6 col-lg-3">
+    <!-- Card -->
     <a class="resturant-card dashboard--card card--bg-1" href="{{route('vendor.order.list',['confirmed'])}}">
        <h4 class="title">{{$data['confirmed']}}</h4>
        <span class="subtitle">{{translate('messages.confirmed')}}</span>

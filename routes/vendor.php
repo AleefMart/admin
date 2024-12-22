@@ -274,6 +274,8 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::group(['prefix' => 'report', 'as' => 'report.', 'middleware' => ['module:report' ,'subscription:report']], function () {
             Route::post('set-date', 'ReportController@set_date')->name('set-date');
             Route::get('expense-report', 'ReportController@expense_report')->name('expense-report');
+            Route::get('coin-report', 'ReportController@coinReport')->name('coin-report');
+            Route::get('coin-report-export', 'ReportController@coinReportExport')->name('coin-report-export');
             Route::get('expense-export', 'ReportController@expense_export')->name('expense-export');
             Route::post('expense-report-search', 'ReportController@expense_search')->name('expense-report-search');
             Route::get('disbursement-report', 'ReportController@disbursement_report')->name('disbursement-report');

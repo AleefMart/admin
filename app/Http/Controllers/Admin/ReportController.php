@@ -32,6 +32,7 @@ use App\Exports\StoreSummaryReportExport;
 use App\Exports\TransactionReportExport;
 use Illuminate\Support\Facades\DB;
 use App\Http\Controllers\Controller;
+use App\Services\ReportCoinService;
 use Illuminate\Support\Facades\View;
 use Maatwebsite\Excel\Facades\Excel;
 use Rap2hpoutre\FastExcel\FastExcel;
@@ -583,6 +584,28 @@ class ReportController extends Controller
         }
     }
 
+    public function storeCoinReport(Request $request)
+    {
+        $zone_id = $request->query('zone_id', isset(auth('admin')->user()->zone_id) ? auth('admin')->user()->zone_id : 'all');
+        $store_id = $request->query('store_id', 'all');
+        $filter = $request->query('filter', 'all_time');
+        $zone = is_numeric($zone_id) ? Zone::findOrFail($zone_id) : null;
+        $store = is_numeric($store_id) ? Store::findOrFail($store_id) : null;
+        $transactions = app(ReportCoinService::class)->getStoreCoinTransactions($request);
+        $transactions =  $transactions->paginate(config('default_pagination'))->withQueryString();
+        return view('admin-views.report.store-coin-report', compact('zone', 'store', 'transactions', 'filter'));
+    }
+
+    public function customerCoinReport(Request $request)
+    {
+        $user_id = $request->query('user_id', 'all');
+        $filter = $request->query('filter', 'all_time');
+        $user = is_numeric($user_id) ? User::findOrFail($user_id) : null;
+        $transactions = app(ReportCoinService::class)->getUserCoinTransactions($request);
+        $transactions =  $transactions->paginate(config('default_pagination'))->withQueryString();
+        return view('admin-views.report.customer-coin-report', compact('user', 'transactions', 'filter'));
+    }
+
     public function item_wise_report(Request $request)
     {
         $zone_id = $request->query('zone_id', isset(auth('admin')->user()->zone_id) ? auth('admin')->user()->zone_id : 'all');
@@ -595,6 +618,17 @@ class ReportController extends Controller
         $items = $this->get_item_data($request);
         $items =  $items->paginate(config('default_pagination'))->withQueryString();
         return view('admin-views.report.item-wise-report', compact('zone', 'store', 'category', 'items', 'filter'));
+    }
+
+
+    public function storeCoinExport(Request $request)
+    {
+        return app(ReportCoinService::class)->storeReportExport($request);
+    }
+
+    public function customerCoinExport(Request $request)
+    {
+        return app(ReportCoinService::class)->userReportExport($request);
     }
     public function item_wise_export(Request $request)
     {
