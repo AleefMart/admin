@@ -177,6 +177,7 @@
                                 </td>
     
                                 <td>
+                                    @if($item->payload)
                                     <ul class="list-unstyled mb-0">
                                         @foreach($item->payload as $key => $value)
                                             <li class="d-flex justify-content-between">
@@ -184,6 +185,7 @@
                                                 <small>{{ $value }}</small>
                                             </li>
                                         @endforeach
+                                        @endif
                                     </ul>
                                 </td>
                                 <td>

@@ -216,6 +216,7 @@
                             </td>
 
                             <td>
+                                @if($item->payload)
                                 <ul class="list-unstyled mb-0">
                                     @foreach($item->payload as $key => $value)
                                         <li class="d-flex justify-content-between">
@@ -224,6 +225,7 @@
                                         </li>
                                     @endforeach
                                 </ul>
+                                @endif
                             </td>
                             <td>
                                 {{ $item->status == 0 ? 'HOLD' : 'Done' }}
