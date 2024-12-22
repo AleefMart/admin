@@ -39,6 +39,10 @@ class FakeUserCreate extends Command
         ]);
         DB::table('orders')->truncate();
         DB::table('order_details')->truncate();
+        DB::table('order_transactions')->truncate();
+        DB::table('order_references')->truncate();
+        DB::table('order_cancel_reasons')->truncate();
+        DB::table('order_cancel_reasons')->truncate();
 
         $users = [];
 

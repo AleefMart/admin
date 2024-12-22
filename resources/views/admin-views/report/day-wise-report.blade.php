@@ -434,7 +434,7 @@
                             @foreach ($order_transactions as $k => $ot)
                                 <tr scope="row">
                                     <td>{{ $k + $order_transactions->firstItem() }}</td>
-                                    @if ($ot->order->order_type == 'parcel')
+                                    @if ($ot->order?->order_type == 'parcel')
                                         <td><a
                                                 href="{{ route('admin.transactions.parcel.order.details', $ot->order_id) }}">{{ $ot->order_id }}</a>
                                         </td>
