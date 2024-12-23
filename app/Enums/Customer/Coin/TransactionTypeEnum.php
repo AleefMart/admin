@@ -16,6 +16,7 @@ enum TransactionTypeEnum : string {
     case PURCHASE_REFER = 'purchase_refer';
     case ACCOUNT_UPGRADE = 'account_upgrade';
     case PRODUCT_AFFILIATE = 'product_affiliate';
+    case PRO_ACCOUNT_CONVERT = 'pro_account_convert';
 
     public static function getTransactionType(): array
     {

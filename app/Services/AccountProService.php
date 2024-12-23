@@ -57,6 +57,16 @@ class AccountProService
         $this->user->pro_activated_at = now();
         $this->user->update();
 
+        $coinService = app(CoinService::class, [
+            'userId' => $this->user->id,
+            'transactionTypeEnum'  => TransactionTypeEnum::PRO_ACCOUNT_CONVERT,
+            'payload' => [
+                'store_id' => $this->proStoreId,
+            ]
+        ]);
+
+        $coinService->setCoinAmount($accountPointNeed)->insertPoint();
+
         app(RefererPointService::class)->distributePointAfterAccountUpgrading($this->user);
 
         try {

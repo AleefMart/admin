@@ -74,6 +74,7 @@ class CoinService
             TransactionTypeEnum::STORE_WISH_ACTION->value =>  'store_wish',
             TransactionTypeEnum::ACCOUNT_UPGRADE->value =>  'account_upgrade',
             TransactionTypeEnum::PURCHASE_REFER->value =>  'purchase_refer',
+            TransactionTypeEnum::PRO_ACCOUNT_CONVERT->value =>  'pro_account_convert',
             default => null,
         };
     }
@@ -117,6 +118,9 @@ class CoinService
                 break;
             case TransactionTypeEnum::PRODUCT_AFFILIATE->value;
                 $this->creditPoint = $this->coinAmount;
+                break;
+            case TransactionTypeEnum::PRO_ACCOUNT_CONVERT->value;
+                $this->debitPoint = $this->coinAmount;
                 break;
             default:
                 $this->creditPoint = $this->coinAmount;
