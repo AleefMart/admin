@@ -11,6 +11,7 @@ use App\Models\OrderDetail;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
+use App\Jobs\CoinDistributedJob;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
@@ -120,6 +121,7 @@ class POSController extends Controller
                 $order_details[$key]['order_id'] = $order->id;
             }
             OrderDetail::insert($order_details);
+            CoinDistributedJob::dispatch($order)->afterCommit();
             return response()->json([
                 'message' => translate('messages.order_placed_successfully'),
                 'order_id' => $order->id,

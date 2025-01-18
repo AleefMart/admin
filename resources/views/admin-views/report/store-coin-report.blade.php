@@ -194,10 +194,10 @@
                                 {{ $item->store->name }}
                             </td>
                             <td>
-                                {{ $item->user->full_name }}
+                                {{ $item?->user?->full_name }}
                             </td>
                             <td>
-                                @if($item->credit > 0)
+                                @if($item->credit > 0 && $item->status == 1)
 
                                     <span style="color:green"> +{{ $item->credit }} </span>
                                 @else
@@ -205,7 +205,7 @@
                                 @endif
                             </td>
                             <td>
-                                @if($item->debit > 0)
+                                @if($item->debit > 0 && $item->status == 1)
 
                                     <span style="color:red"> -{{ $item->debit }} </span>
                                 @else

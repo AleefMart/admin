@@ -53,7 +53,7 @@ class StoreCoinService
     }
 
 
-    private function createStoreCoinTransaction(StoreCoinActionEnum $action, int $userId = null, array $payload = [], bool $isAccountHit = true)
+    public function createStoreCoinTransaction(StoreCoinActionEnum $action, int $userId = null, array $payload = [], bool $isAccountHit = true)
     {
         
         $storeCoinTransaction = new StoreCoinTransaction;
@@ -79,7 +79,7 @@ class StoreCoinService
             $this->store->save();
         }
 
-        return $result;
+        return $storeCoinTransaction;
     }
 
     protected function getPayloadFromLoyaltyPointTransaction(LoyaltyPointTransaction $loyaltyPointTransaction)
@@ -105,7 +105,7 @@ class StoreCoinService
         };
     }
 
-    public function debitPointFromUserAction(LoyaltyPointTransaction $loyalty) : bool
+    public function debitPointFromUserAction(LoyaltyPointTransaction $loyalty)
     {
             if(!$this->isItStoreAction($loyalty->transaction_type)){
                 info("Store action enum not match with Transaction Enum {$loyalty->transaction_type}");

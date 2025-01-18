@@ -17,6 +17,7 @@ use App\Models\BusinessSetting;
 use Illuminate\Support\Facades\DB;
 use App\CentralLogics\ProductLogic;
 use App\Http\Controllers\Controller;
+use App\Jobs\CoinDistributedJob;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
@@ -689,6 +690,7 @@ class POSController extends Controller
                 $mail_status = Helpers::get_mail_status('place_order_mail_status_user');
                 //PlaceOrderMail
                 try{
+
                     if($order->order_status == 'pending' && config('mail.status') && $mail_status == '1' && Helpers::getNotificationStatusData('customer','customer_order_notification','mail_status'))
                     {
                         Mail::to($order->customer->email)->send(new PlaceOrder($order->id));
@@ -701,6 +703,8 @@ class POSController extends Controller
             if ($store?->is_valid_subscription && $store_sub->max_order != "unlimited" && $store_sub->max_order > 0 ) {
                 $store_sub->decrement('max_order' , 1);
             }
+
+            CoinDistributedJob::dispatch($order)->afterCommit();
 
             Toastr::success(translate('messages.order_placed_successfully'));
             return back();

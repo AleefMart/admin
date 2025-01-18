@@ -75,6 +75,7 @@ class CoinService
             TransactionTypeEnum::ACCOUNT_UPGRADE->value =>  'account_upgrade',
             TransactionTypeEnum::PURCHASE_REFER->value =>  'purchase_refer',
             TransactionTypeEnum::PRO_ACCOUNT_CONVERT->value =>  'pro_account_convert',
+            TransactionTypeEnum::DEPOSIT_COIN->value =>  'deposit_coin',
             default => null,
         };
     }
@@ -122,6 +123,9 @@ class CoinService
             case TransactionTypeEnum::PRO_ACCOUNT_CONVERT->value;
                 $this->debitPoint = $this->coinAmount;
                 break;
+            case TransactionTypeEnum::DEPOSIT_COIN->value;
+                $this->creditPoint = $this->coinAmount;
+                break;
             default:
                 $this->creditPoint = $this->coinAmount;
                 break;
@@ -158,7 +162,7 @@ class CoinService
     }
 
     // This method is for admin new  feature implement not existing 6ammart feature
-    public function insertPoint(): bool
+    public function insertPoint(): bool | LoyaltyPointTransaction
     {
         $columnName = $this->getColumnNameByTransaction();
         $coinValue =  $this->coinAmount == 0 ?  $this->getCoinValue($columnName) : $this->coinAmount;
@@ -222,8 +226,11 @@ class CoinService
            
             $loyalty_point_transaction->save();
 
-            app(StoreCoinService::class)->debitPointFromUserAction($loyalty_point_transaction);
-            return $this->creditPoint ?? true;
+            if ($this->transactionTypeEnum->value !== TransactionTypeEnum::DEPOSIT_COIN->value) {
+                app(StoreCoinService::class)->debitPointFromUserAction($loyalty_point_transaction);
+            }
+
+            return $loyalty_point_transaction;
 
         } catch (\Exception $ex) {
             $this->errorLog("can not insert Coin Value , its message is: {$ex->getMessage()}  

@@ -181,6 +181,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
                 // Route::get('view/{store}', 'VendorController@view')->name('view_tab');
                 Route::get('disbursement-export/{id}/{type}', 'VendorController@disbursement_export')->name('disbursement-export');
                 Route::get('view/{store}/{tab?}/{sub_tab?}', 'VendorController@view')->name('view');
+                Route::post('buy/point/{store}', 'VendorController@addBuyPoint')->name('buy.point');
                 Route::get('list', 'VendorController@list')->name('list');
                 Route::get('pending-requests', 'VendorController@pending_requests')->name('pending-requests');
                 Route::get('deny-requests', 'VendorController@deny_requests')->name('deny-requests');
@@ -494,7 +495,6 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::group(['prefix' => 'customer', 'as' => 'customer.'], function () {
 
 
-
             Route::group(['prefix' => 'wallet', 'as' => 'wallet.', 'middleware' => ['module:customer_wallet']], function () {
                 Route::get('add-fund', 'CustomerWalletController@add_fund_view')->name('add-fund');
                 Route::post('add-fund', 'CustomerWalletController@add_fund');
@@ -628,6 +628,11 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::group(['prefix' => 'customer', 'as' => 'customer.'], function () {
 
 
+                Route::group(['prefix' => 'loyalty-point', 'as' => 'loyalty.', 'middleware' => ['module:customer_wallet']], function () {
+                    Route::get('add/point', 'CustomerLoyaltyPointController@addPointView')->name('add-point');
+                    Route::post('buy/point', 'CustomerLoyaltyPointController@addPoint')->name('buy-point');
+                });
+                
                 Route::group(['prefix' => 'wallet', 'as' => 'wallet.', 'middleware' => ['module:customer_management']], function () {
                     Route::get('add-fund', 'CustomerWalletController@add_fund_view')->name('add-fund');
                     Route::post('add-fund', 'CustomerWalletController@add_fund');

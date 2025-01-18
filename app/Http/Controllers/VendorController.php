@@ -14,6 +14,7 @@ use App\Models\BusinessSetting;
 use App\CentralLogics\StoreLogic;
 use Illuminate\Support\Facades\DB;
 use App\Models\SubscriptionPackage;
+use App\Models\User;
 use Gregwar\Captcha\CaptchaBuilder;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Support\Facades\Http;
@@ -126,6 +127,20 @@ class VendorController extends Controller
                     ->withInput();
         }
 
+        $referBy = null;
+
+        if (isset($request->refer_code)) {
+
+            $user = User::where('ref_code', $request->refer_code)->first();
+
+            if (!$user || !$user->status) {
+                Toastr::error(translate('messages.invalid_refer_code'));
+                return back()->withInput();
+            }
+            $referBy = $user->id;
+        }
+
+
         $vendor = new Vendor();
         $vendor->f_name = $request->f_name;
         $vendor->l_name = $request->l_name;
@@ -151,6 +166,7 @@ class VendorController extends Controller
         $store->delivery_time = $request->minimum_delivery_time .'-'. $request->maximum_delivery_time.' '.$request->delivery_time_type;
         $store->status = 0;
         $store->store_business_model = 'none';
+        $store->refer_by = $referBy;
         $store->save();
 
 
@@ -323,6 +339,5 @@ public function final_step(Request $request){
     }
 
     return view('vendor-views.auth.register-complete',['store_id' =>$store_id,'payment_status'=> $payment_status]);
-}
-
+    }
 }

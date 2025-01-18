@@ -13,10 +13,17 @@ use Illuminate\Support\Facades\DB;
 use App\Mail\OrderVerificationMail;
 use Illuminate\Support\Facades\App;
 use App\CentralLogics\CustomerLogic;
+use App\Mail\Coin\BuyCoinMail;
+use App\Mail\Store\StoreBuyCoinMail;
+use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Support\Facades\Mail;
+use App\Models\LoyaltyPointTransaction;
+use App\Models\StoreCoinTransaction;
 use App\Models\SubscriptionTransaction;
 use App\Models\SubscriptionBillingAndRefundHistory;
-use Brian2694\Toastr\Facades\Toastr;
+use Illuminate\Support\Facades\Log;
+
+use function Laravel\Prompts\error;
 
 if (! function_exists('translate')) {
     function translate($key, $replace = [])
@@ -190,6 +197,79 @@ if (! function_exists('wallet_success')) {
     }
 }
 
+if (! function_exists('deposit_coin_success')) {
+    function deposit_coin_success($data)
+    {
+        $loyalty = LoyaltyPointTransaction::query()
+            ->with('user')
+            ->where('id', $data->attribute_id)
+            ->where('status', 0)
+            ->first();
+
+        if (!$loyalty) {
+            info('NO CALLED', [$loyalty]);
+            Log::error('Failed to process Deposit coin after payment success, No loyalty transaction found');
+        }
+
+        try {
+
+            DB::beginTransaction();
+            $current_balance = $loyalty->user->loyalty_point + $loyalty->credit;
+            $loyalty->status = 1;
+            $loyalty->balance = $current_balance;
+            $loyalty->save();
+
+            $loyalty->user->loyalty_point = $current_balance;
+            $loyalty->user->pro_account_coin += $loyalty->credit;
+            $loyalty->user->save();
+
+            Mail::to($loyalty->user->email)->send(new BuyCoinMail($loyalty->user->f_name, $loyalty->credit));
+
+            DB::commit();
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            info('Error Logged For Deposit COIN ', [$ex->getMessage()]);
+        }
+    }
+}
+
+
+if (! function_exists('store_deposit_coin_success')) {
+    function store_deposit_coin_success($data)
+    {
+        $loyalty = StoreCoinTransaction::query()
+            ->with('store.vendor')
+            ->where('id', $data->attribute_id)
+            ->where('status', 0)
+            ->first();
+
+        if (!$loyalty) {
+            info('NO CALLED', [$loyalty]);
+            Log::error('Failed to process Deposit coin after payment success, No loyalty transaction found');
+        }
+
+        try {
+
+            DB::beginTransaction();
+            $current_balance = $loyalty->store->coin + $loyalty->credit;
+            $loyalty->status = 1;
+            $loyalty->current_coin = $current_balance;
+            $loyalty->save();
+
+            $loyalty->store->coin += $loyalty->credit;
+            $loyalty->store->save();
+
+            Mail::to($loyalty->store->vendor->email)->send(new StoreBuyCoinMail($loyalty->store->vendor->f_name, $loyalty->credit));
+
+            DB::commit();
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            info('Error Logged For Deposit COIN ', [$ex->getMessage()]);
+        }
+    }
+}
+
+
 if (! function_exists('wallet_success')) {
     function wallet_failed($data) {
         $order = WalletPayment::find($data->attribute_id);
@@ -252,5 +332,4 @@ if (!function_exists('config_settings')) {
             return true;
         }
     }
-
 }

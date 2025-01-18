@@ -129,6 +129,8 @@ class Store extends Model
         'meta_image',
         'announcement',
         'announcement_message',
+        'refer_percent',
+        'refer_by'
     ];
 
     /**
@@ -352,6 +354,15 @@ class Store extends Model
     {
         return $this->belongsTo(Vendor::class);
     }
+
+    /**
+     * @return BelongsTo
+     */
+    public function referer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'refer_by');
+    }
+
 
     /**
      * @return BelongsTo

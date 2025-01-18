@@ -44,7 +44,7 @@
             <tr>
                 <td>{{ $key+1}}</td>
                 <td>{{$item->store->name}}</td>
-                <td>{{$item->user->full_name}}</td>
+                <td>{{$item?->user?->full_name}}</td>
                 <td>{{$item['credit']}}</td>
                 <td>{{$item['debit']}}</td>
                 <td>{{strtoupper($item['action'])}}</td>

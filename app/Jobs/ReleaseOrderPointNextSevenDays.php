@@ -36,6 +36,7 @@ class ReleaseOrderPointNextSevenDays implements ShouldQueue
             } else {
                 $orderService->finalCalculationLoyaltyPointAfterDelivered();
                 $orderService->finalCalculationCashBackRewardAfterDelivered();
+                $orderService->finalCalculationStoreRefererPointAfterDelivered();
 
                 $affiliateService =  new AffiliateService;
                 $affiliateService->finalCalculationAffiliatePointAfterDelivered($this->order);

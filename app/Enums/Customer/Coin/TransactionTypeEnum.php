@@ -14,9 +14,11 @@ enum TransactionTypeEnum : string {
     case NEWS_SUBS_ACTION = 'news_subs_action';
     case CASHBACK_REWARD = 'cashback_reward';
     case PURCHASE_REFER = 'purchase_refer';
+    case STORE_REFER_EARN = 'store_refer_earn';
     case ACCOUNT_UPGRADE = 'account_upgrade';
     case PRODUCT_AFFILIATE = 'product_affiliate';
     case PRO_ACCOUNT_CONVERT = 'pro_account_convert';
+    case DEPOSIT_COIN = 'deposit_coin';
 
     public static function getTransactionType(): array
     {

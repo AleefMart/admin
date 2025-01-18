@@ -183,7 +183,13 @@
                     </a>
 
                     <ul class="js-navbar-vertical-aside-submenu nav nav-sub" style="display:{{ Request::is('admin/users/customer/loyalty-point*') ? 'block' : 'none' }}">
-                        <li class="nav-item {{ Request::is('admin/users/customer/loyalty-point/report*') ? 'active' : '' }}">
+                        <li class="nav-item {{ Request::is('admin/users/customer/loyalty-point/add*') ? 'active' : '' }}">
+                            <a class="nav-link " href="{{ route('admin.users.customer.loyalty.add-point') }}" title="{{ translate('messages.report') }}">
+                                <span class="tio-circle nav-indicator-icon"></span>
+                                <span class="text-truncate text-capitalize">{{ translate('messages.buy_point') }}</span>
+                            </a>
+                        </li>
+                        <li class="nav-item {{ Request::is('admin/users/customer/loyalty/report*') ? 'active' : '' }}">
                             <a class="nav-link " href="{{ route('admin.users.customer.loyalty-point.report') }}" title="{{ translate('messages.report') }}">
                                 <span class="tio-circle nav-indicator-icon"></span>
                                 <span class="text-truncate text-capitalize">{{ translate('messages.report') }}</span>

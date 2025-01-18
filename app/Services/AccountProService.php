@@ -18,13 +18,18 @@ class AccountProService
     private $businessSettings;
     public function __construct(public User $user)
     {
-        $this->businessSettings = array_column(BusinessSetting::whereIn('key', ['pro_store_id', 'pro_point'])->get()->toArray(), 'value', 'key');
+        $this->businessSettings = array_column(BusinessSetting::whereIn('key', ['pro_store_id', 'pro_point', 'loyalty_point_exchange_rate'])->get()->toArray(), 'value', 'key');
 
         $this->proStoreId = $this->businessSettings['pro_store_id'] ?? null;
 
         if (!$this->proStoreId) {
             throw new Exception('Pro Account Need a store');
         }
+    }
+
+    public function getProAccountPoint()
+    {
+        return $this->businessSettings['pro_point'];
     }
 
     public function getAccountProRelatedCoinTransactions()
@@ -38,17 +43,32 @@ class AccountProService
 
         return ProCoinTransactionsResource::collection($loyaltyPointTransactions);
     }
-
-    public function convertToProAccount()
+    public function pointRemainingToBecomePro()
     {
-        $accountPointNeed =    $this->businessSettings['pro_point'];
+        return  $this->user->pro_account_coin -  (int) $this->getProAccountPoint();
+    }
+
+    public function needCurrencyToBecomePro()
+    {
+        $pointRemaining  = $this->pointRemainingToBecomePro();
+
+        if ($pointRemaining >= 0)  return 0; // already earned point so dont need to purchase coin again
+        $exchangeRate = $this->businessSettings['loyalty_point_exchange_rate'];
+        if ($exchangeRate == 0) $exchangeRate = 1;
+
+        return (abs($pointRemaining) / $exchangeRate);
+    }
+
+    public function convertToProAccount(bool $byWallet = false)
+    {
+        $accountPointNeed =    $this->getProAccountPoint();
         if ($this->user->isProAccount()) {
             return ['error' => true, 'message' => 'Already Pro Account'];
         }
         if ($accountPointNeed <= 0) {
             return ['error' => true, 'message' => 'Pro Account Not Setup in admin, please contact admin'];
         }
-        $pointRemaining = $this->user->pro_account_coin - $accountPointNeed;
+        $pointRemaining = $this->pointRemainingToBecomePro();
         if ($pointRemaining < 0) {
             return ['error' => true, 'message' => "Please collect more coin from store, you need more:" . abs($pointRemaining)];
         }
@@ -94,7 +114,7 @@ class AccountProService
             return ['message' => 'WOW you are pro user, keep purchasing for more reward!!'];
         }
 
-        $accountPointNeed =    $this->businessSettings['pro_point'];
+        $accountPointNeed =    $this->getProAccountPoint();
         $pointRemaining = $this->user->pro_account_coin - $accountPointNeed;
 
         $message = 'No Worries , You need extra ' . abs($pointRemaining) . ' point to earn from Aleef Mart become a pro';
@@ -104,4 +124,21 @@ class AccountProService
 
         return ['message' => $message, 'coin' => $this->user->pro_account_coin, 'remaining' => $pointRemaining, 'need' => (int)$accountPointNeed];
     }
+
+    public function getAvailableWalletBalanceForProAccount()
+    {
+        $exchangeRate = $this->businessSettings['loyalty_point_exchange_rate'];
+        if ($exchangeRate == 0) $exchangeRate = 1;
+        $accountPointNeed =    $this->businessSettings['pro_point'];
+
+        return $accountPointNeed / $exchangeRate;
+    }
+
+
+    public function canUserUpgradeByWallet()
+    {
+        $availableBalance = $this->getAvailableWalletBalanceForProAccount();
+        return $this->user->wallet_balance >= $availableBalance;
+    }
+
 }

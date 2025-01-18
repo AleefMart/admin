@@ -14,6 +14,9 @@
     <!-- Page Heading -->
     <div class="tab-content">
         <div class="tab-pane fade show active" id="vendor">
+            <div class="card-body" id="schedule">
+                @include('admin-views.vendor.view.partials._buy_coin', $store)
+            </div>
             <div class="card">
                 <div class="card-header">
                     <h5 class="card-title">
@@ -226,6 +229,15 @@
                                             <span>{{translate('messages.vat/tax')}}(%)</span>
                                         </label>
                                         <input type="number" id="tax" min="0" max="100" step="0.01" name="tax" class="form-control" required value="{{$store->tax??'0'}}" {{isset($store->tax)?'':'readonly'}}>
+                                    </div>
+                                </div>
+
+                                <div class="form-group col-sm-6 col-lg-4">
+                                    <div class="form-group">
+                                        <label class="d-flex justify-content-between switch toggle-switch-sm text-dark" for="tax">
+                                            <span>{{translate('messages.refer_percent_when_order_completed')}}(%)</span>
+                                        </label>
+                                        <input type="number" id="tax" min="0" max="100" step="0.01" name="refer_percent" class="form-control" required value="{{$store->refer_percent??'0'}}">
                                     </div>
                                 </div>
 

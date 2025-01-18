@@ -44,7 +44,7 @@
 
                 <div class="my-resturant--content">
                     <span class="d-block mb-1 pb-1">
-                        <strong> {{translate('messages.coin')}} :</strong>{{$shop->coin}}
+                        <h2><strong>Current {{translate('messages.coin')}} :</strong>{{$shop->coin}}</h2>
                     </span>
                     <span class="d-block mb-1 pb-1">
                         <strong> {{translate('messages.name')}} :</strong>{{$shop->name}}
@@ -75,6 +75,7 @@
             </div>
         </div>
     </div>
+    @include('vendor-views.shop.buy_coin')
     <div class="card border-0 mt-2">
         <div class="card-header">
             <h5 class="card-title toggle-switch toggle-switch-sm d-flex justify-content-between">

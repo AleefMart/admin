@@ -352,6 +352,8 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
 
             Route::group(['prefix' => 'pro'], function () {
                 Route::post('upgrade-account', 'AccountProController@upgradeAccount');
+                Route::post('buy-point', 'AccountProController@buyPoint');
+                Route::post('upgrade-account-by-wallet', 'AccountProController@upgradeAccountByWallet');
                 Route::get('point/list', 'AccountProController@getList');
                 Route::get('status', 'AccountProController@getStatus');
             });

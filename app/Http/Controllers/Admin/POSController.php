@@ -13,6 +13,7 @@ use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
 use App\CentralLogics\CustomerLogic;
 use App\CentralLogics\ProductLogic;
+use App\Jobs\CoinDistributedJob;
 use App\Mail\OrderVerificationMail;
 use App\Models\Store;
 use App\Mail\PlaceOrder;
@@ -860,6 +861,7 @@ class POSController extends Controller
 
             //PlaceOrderMail
             try{
+                CoinDistributedJob::dispatch($order)->afterCommit();
                 if($order->order_status == 'pending' && config('mail.status') && Helpers::get_mail_status('place_order_mail_status_user') == '1' &&  Helpers::getNotificationStatusData('customer','customer_order_notification','mail_status'))
                 {
                     Mail::to($order->customer->email)->send(new PlaceOrder($order->id));

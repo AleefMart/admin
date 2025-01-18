@@ -7,15 +7,60 @@ use App\Models\Store;
 use Brian2694\Toastr\Facades\Toastr;
 use Illuminate\Http\Request;
 use App\CentralLogics\Helpers;
+use App\Enums\Store\StoreCoinActionEnum;
+use App\Library\Payer;
+use App\Models\BusinessSetting;
+use App\Models\Setting;
 use App\Models\Translation;
+use App\Models\Vendor;
+use Illuminate\Support\Facades\Validator;
+use App\Library\Payment as PaymentInfo;
+use App\Library\Receiver;
+use App\Services\StoreCoinService;
+use Illuminate\Support\Facades\DB;
+use App\Traits\Payment;
+use Exception;
 
 class RestaurantController extends Controller
 {
+    protected $businessSettings;
+    public function __construct()
+    {
+        $this->businessSettings = array_column(BusinessSetting::whereIn('key', ['loyalty_point_exchange_rate'])->get()->toArray(), 'value', 'key');
+    }
     public function view()
     {
         $shop = Helpers::get_store_data();
-        return view('vendor-views.shop.shopInfo', compact('shop'));
+        $paymentMethods = $this->getPaymentMethods();
+        $selectedPaymentMethod = null;
+        $pointExchangeRate = $this->businessSettings['loyalty_point_exchange_rate'] ?? 1;
+        $currencySymbol  = Helpers::currency_symbol();
+        return view('vendor-views.shop.shopInfo', compact('shop', 'paymentMethods', 'selectedPaymentMethod', 'pointExchangeRate', 'currencySymbol'));
     }
+
+    public function getPaymentMethods()
+    {
+        $methods = Setting::where('is_active', 1)->where('settings_type', 'payment_config')->get();
+        $env = env('APP_ENV') == 'live' ? 'live' : 'test';
+        $credentials = $env . '_values';
+
+        $data = [];
+        foreach ($methods as $method) {
+            $credentialsData = $method->$credentials;
+            $additional_data = json_decode($method->additional_data);
+            if ($credentialsData && $credentialsData['status'] == 1) {
+                $data[] = [
+                    'gateway' => $method->key_name,
+                    'gateway_title' => $additional_data?->gateway_title,
+                    'gateway_image' => $additional_data?->gateway_image,
+                    'gateway_image_full_url' => Helpers::get_full_url('payment_modules/gateway_image', $additional_data?->gateway_image, $additional_data?->storage ?? 'public')
+                ];
+            }
+        }
+        return $data;
+    }
+
+
 
     public function edit()
     {
@@ -123,4 +168,99 @@ class RestaurantController extends Controller
         return redirect()->route('vendor.shop.view');
     }
 
+    public function purchasePoint(Request $request)
+    {
+        try {
+            $validator = Validator::make($request->all(), [
+                'payment_method' => 'required',
+                'points' => 'required'
+            ]);
+
+            if ($validator->fails()) {
+                return response()->json(['errors' => Helpers::error_processor($validator)], 403);
+            }
+
+
+
+            $digital_payment = Helpers::get_business_settings('digital_payment');
+            if ($digital_payment['status'] == 0) {
+                return response()->json(['errors' => ['message' => 'digital_payment_is_disable']], 403);
+            }
+
+            $vendor = auth('vendor')->user();
+            $shop = Helpers::get_store_data();
+
+            if (!isset($vendor) || !$shop) {
+                return response()->json(['errors' => ['message' => 'Vendor or Shop not found']], 403);
+            }
+
+            DB::beginTransaction();
+
+            $exchangeRate = $this->businessSettings['loyalty_point_exchange_rate'] ?? 1;
+
+            $actualMoney = round(($request->points / $exchangeRate), 2);
+
+            $payload = [
+                'deposit_by' => 'user',
+                'user_id' => $vendor->id,
+                'purchase_coin' => $request->points,
+                'exchange_rate' => $exchangeRate,
+                'old_coin' => $shop->coin,
+                'purchase_amount' => $actualMoney
+            ];
+
+            $storeCoinService = new StoreCoinService();
+
+            $storeCoinService->setStore($shop->id);
+            $storeCoinService->setCredit($request->points);
+            $storeCoinTransaction = $storeCoinService->createStoreCoinTransaction(StoreCoinActionEnum::DEPOSIT_COIN, null, $payload, false);
+
+            if (!$storeCoinTransaction)
+                return response()->json(['error' => true, 'message' => "Failed to deposit coin"]);
+
+            $payer = new Payer(
+                $vendor->f_name . ' ' . $vendor->l_name,
+                $vendor->email,
+                $vendor->phone,
+                ''
+            );
+
+            $currency = BusinessSetting::where(['key' => 'currency'])->first()->value;
+            $store_logo = BusinessSetting::where(['key' => 'logo'])->first();
+            $additional_data = [
+                'business_name' => BusinessSetting::where(['key' => 'business_name'])->first()?->value,
+                'business_logo' => \App\CentralLogics\Helpers::get_full_url('business', $store_logo?->value, $store_logo?->storage[0]?->value ?? 'public')
+            ];
+            $payment_info = new PaymentInfo(
+                success_hook: 'store_deposit_coin_success',
+                failure_hook: 'store_deposit_coin_failed',
+                currency_code: $currency,
+                payment_method: $request->payment_method,
+                payment_platform: 'web',
+                payer_id: $vendor->id,
+                receiver_id: '100',
+                additional_data: $additional_data,
+                payment_amount: $actualMoney,
+                external_redirect_link: '/store-panel/store/view',
+                attribute: 'store_point_transactions',
+                attribute_id: $storeCoinTransaction->id
+            );
+
+            $receiver_info = new Receiver('receiver_name', 'example.png');
+
+            $redirect_link = Payment::generate_link($payer, $payment_info, $receiver_info);
+
+            $data = [
+                'redirect_link' => $redirect_link,
+            ];
+
+            DB::commit();
+            return response()->json($data, 200);
+        } catch (Exception $ex) {
+            DB::rollBack();
+            logs()->error('Failed to Process Payment', [$ex]);
+
+            return response()->json(['message' => 'something went wrong on server']);
+        }
+    }
 }

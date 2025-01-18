@@ -13,6 +13,7 @@ enum StoreCoinActionEnum : string {
     case PRODUCT_VIEW_ACTION = 'product_view_action';
     case ADVANCE_DEPOSIT = 'advance_deposit';
     case PRODUCT_AFFILIATE = 'product_affiliate';
+    case DEPOSIT_COIN = 'deposit_coin';
 
     public static function getStoreCoinAction(): array
     {

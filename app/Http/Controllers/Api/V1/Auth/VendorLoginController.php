@@ -16,6 +16,7 @@ use App\CentralLogics\StoreLogic;
 use App\Http\Controllers\Controller;
 use Illuminate\Support\Facades\Mail;
 use App\Models\SubscriptionTransaction;
+use App\Models\User;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use MatanYadaev\EloquentSpatial\Objects\Point;
@@ -150,6 +151,23 @@ class VendorLoginController extends Controller
 
         $data = json_decode($request->translations, true);
 
+        $referBy = null;
+
+        if (isset($request->refer_code)) {
+
+            $user = User::where('ref_code', $request->refer_code)->first();
+
+            if (!$user || !$user->status) {
+                response()->json(['errors' => [
+                    [
+                        'code' => 'refer_code',
+                        'message' => 'Invalid Refer Code'
+                    ]
+                ]], 404);
+            }
+            $referBy = $user->id;
+        }
+
         if (count($data) < 1) {
             $validator->getMessageBag()->add('translations', translate('messages.Name and description in english is required'));
         }
@@ -182,6 +200,7 @@ class VendorLoginController extends Controller
         $store->module_id = $request->module_id;
         $store->status = 0;
         $store->store_business_model = 'none';
+        $store->refer_by = $referBy;
         $store->save();
         $store->module->increment('stores_count');
         if(config('module.'.$store->module->module_type)['always_open'])
@@ -334,5 +353,4 @@ class VendorLoginController extends Controller
         }
         return null ;
     }
-
 }

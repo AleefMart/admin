@@ -89,6 +89,52 @@ class OrderService
         $coinService->setCoinAmount($totalAmount == 0 ? 1 : $totalAmount)->insertPoint();
     }
 
+    public function distributeStoreReferPointToProUser()
+    {
+        $referer = $this->store->referer;
+
+        if (!$referer) {
+            logs()->error('Failed to Distribute Refer Percent Point from store, no referer found');
+            return;
+        }
+        $this->customer = $this->store->referer;
+
+        if (!$this->customer->isProAccount()) {
+            logs()->error('Failed to Distribute Refer Percent Point from store,Account not PRO');
+            return;
+        }
+
+        $referPercent  = $this->store->refer_percent;
+
+        if (!$referPercent || $referPercent <= 0) {
+            logs()->error('Failed to fetch Refer Percent Point from store, it may be zero');
+            return;
+        }
+
+        $referrerService  = new RefererPointService;
+        $adminCommission = $referrerService->getAdminCommissionFromOrder($this->order);
+
+        if (!isset($adminCommission['admin_commission']) || $adminCommission['admin_commission'] <= 0) {
+            logs()->error('Failed to distribute coin After Purchase , admin commission is zero or null');
+            return false;
+        }
+
+        $totalAmount = round(($adminCommission['admin_commission'] * $referPercent) / 100);
+        $coinService = app(CoinService::class, [
+            'userId' => $this->store->refer_by,
+            'transactionTypeEnum'  => TransactionTypeEnum::STORE_REFER_EARN,
+            'payload' => [
+                'order_id' => $this->order->id,
+                'admin_commission' => $adminCommission['admin_commission'],
+                'refer_percent' => $referPercent,
+                'total' => $totalAmount
+            ],
+            'isAccountHit' => false
+        ]);
+
+        $coinService->setCoinAmount($totalAmount == 0 ? 1 : $totalAmount)->insertPoint();
+    }
+
     private function getTotalCoinFromItem()
     {
         return $this->orderDetails->sum('coin');
@@ -185,6 +231,48 @@ class OrderService
         } catch (Exception $ex) {
             DB::rollBack();
             logs()->error('Failed to credited CashbAck Coin to Customer', [$ex]);
+            return;
+        }
+    }
+
+    public function finalCalculationStoreRefererPointAfterDelivered()
+    {
+        $referer = $this->store->referer;
+
+        if (!$referer) {
+            logs()->error('No Referer Found for final calculation . Order Id is: ' . $this->order->id);
+            return;
+        }
+        $this->customer = $referer;
+
+        $loyalty = LoyaltyPointTransaction::query()
+            ->where('user_id', $this->customer->id)
+            ->where('transaction_type', TransactionTypeEnum::STORE_REFER_EARN->value)
+            ->whereJsonContains('payload->order_id', $this->order->id)
+            ->where('status', 0)
+            ->first();
+
+        if (!$loyalty) {
+            logs()->error('No Loyalty Store Refer reward transaction found for final calculation, Order Id is: ' . $this->order->id);
+            return;
+        }
+
+        try {
+
+            DB::beginTransaction();
+
+            $current_balance = $this->customer->loyalty_point + $loyalty->credit;
+            $loyalty->status = 1;
+            $loyalty->balance = $current_balance;
+            $loyalty->save();
+
+            $this->customer->loyalty_point = $current_balance;
+            $this->customer->save();
+
+            DB::commit();
+        } catch (Exception $ex) {
+            DB::rollBack();
+            logs()->error('Failed to credited Store Refer Coin to Customer', [$ex]);
             return;
         }
     }

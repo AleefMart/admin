@@ -28,6 +28,7 @@ use App\Models\WithdrawRequest;
 use App\Exports\StoreListExport;
 use App\Models\OrderTransaction;
 use App\CentralLogics\StoreLogic;
+use App\Enums\Store\StoreCoinActionEnum;
 use App\Models\AccountTransaction;
 use Illuminate\Support\Facades\DB;
 use App\Models\DisbursementDetails;
@@ -48,7 +49,8 @@ use App\Exports\StoreOrderTransactionExport;
 use MatanYadaev\EloquentSpatial\Objects\Point;
 use App\Exports\StoreWithdrawTransactionExport;
 use App\Exports\StoreWiseWithdrawTransactionExport;
-
+use App\Mail\Store\StoreBuyCoinMail;
+use App\Services\StoreCoinService;
 
 class VendorController extends Controller
 {
@@ -395,6 +397,7 @@ class VendorController extends Controller
 
     public function view(Request $request,$store_id, $tab=null, $sub_tab='cash')
     {
+
         $filter= $request?->filter;
 
         $key = explode(' ', request()->search);
@@ -931,6 +934,7 @@ class VendorController extends Controller
             'minimum_order'=>'required',
             // 'comission'=>'required',
             'tax'=>'required',
+            'refer_percent' => 'required',
             'minimum_delivery_time' => 'required|min:1|max:2',
             'maximum_delivery_time' => 'required|min:1|max:2|gt:minimum_delivery_time',
         ]);
@@ -942,6 +946,7 @@ class VendorController extends Controller
         $store->delivery_time = $request->minimum_delivery_time .'-'. $request->maximum_delivery_time.' '.$request->delivery_time_type;
         $store->veg = (bool)($request->veg_non_veg == 'veg' || $request->veg_non_veg == 'both');
         $store->non_veg = (bool)($request->veg_non_veg == 'non_veg' || $request->veg_non_veg == 'both');
+        $store->refer_percent = $request->refer_percent;
 
         $store->save();
         Toastr::success(translate('messages.store_settings_updated'));
@@ -2006,5 +2011,42 @@ class VendorController extends Controller
         $data=['review' => round($review,1), 'rating' => round($rating,1)];
 
         return response()->json($data);
+    }
+
+    public function addBuyPoint(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'store_id' => 'required',
+            'amount' => 'numeric|min:.01',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => Helpers::error_processor($validator)]);
+        }
+
+        $store = Store::with('vendor')->where('id', $request->store_id)->first();
+
+        if (!$store) {
+            return response()->json(['error' => true, 'message' => 'No Store found', 404]);
+        }
+
+        $payload = [
+            'deposit_by' => 'admin',
+            'user_id' => auth('admin')->user()->id,
+            'old_coin' => $store->coin
+        ];
+
+        $storeCoinService = new StoreCoinService();
+
+        $storeCoinService->setStore($store->id);
+        $storeCoinService->setCredit($request->amount);
+        $result = $storeCoinService->createStoreCoinTransaction(StoreCoinActionEnum::DEPOSIT_COIN, null, $payload);
+
+        if (!$result)
+            return response()->json(['error' => true, 'message' => "Failed to deposit coin"]);
+
+        Mail::to($store->vendor->email)->send(new StoreBuyCoinMail($store->vendor->f_name, $request->amount));
+
+        return response()->json([], 200);
     }
 }

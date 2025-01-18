@@ -100,18 +100,28 @@
 
         <!-- Body Section -->
         <div class="email-body">
-            <h2>Hi {{$name}} ,Congratulations on becoming a PRO!</h2>
-            <p>Your journey to success starts now. As a PRO member, you gain access to exclusive features that unlock your earning potential and take your benefits to the next level.</p>
-            
-            <div class="feature-list">
-                <h3>Here's what you can do as a PRO Member:</h3>
-                <ul>
-                    <li>Generate Affiliate Links and track your referrals.</li>
-                    <li>Earn Purchase Refer Income for every successful referral.</li>
-                    <li>Enjoy Cashback Offers from our system.</li>
-                    <li>And many more exciting benefits exclusive to PRO members!</li>
-                </ul>
-            </div>
+            <h2>Hi Mr {{$name}}! Congratulations on becoming a PRO!</h2>
+            <p>Your Pro Shopping has been successfully completed.</p>
+            <p>Welcome to the world of Aleef Mart e-commerce. This is a multivendor multipurpose marketplace!</p>
+            <p>Enjoy from now your subscription privileges, you get access to exclusive features that unlock your earning potential and are a powerful means of taking your benefits to the next level.</p>
+        
+            <h3>Here's what you can do as a PRO member:</h3>
+            <ul>
+                <li>Soon our relationship manager will train you how to reach your success goals and our dedicated team will support you seamlessly.</li>
+                <li>Build self-business with any seller of Aleef Mart, from anywhere, anytime to resell products as a reseller.</li>
+                <li>You can learn digital marketing and flaunt your products on all social platforms.</li>
+                <li>Generate affiliate links from our unlimited vendor products. Track and follow your sales revenue. Increase your daily earnings and reduce your expenses.</li>
+                <li>Cooperate with all kinds of branded stores. Become a successful freelancer and make sure your earnings continue.</li>
+                <li>Build self-business with any seller of Aleef Mart, from anywhere, anytime to resell products as a reseller.</li>
+                <li>Revel Aleef Mart Multi Rewards points. Continue your daily shopping with AleefMart.com.</li>
+                <li>Earn reward points from your daily purchases & also each of your referrals.</li>
+                <li>There are B2B, B2C, C2B, and D2C customer benefits from Aleef Mart and daily promotions, discounts, offers, bonus coins, etc., from various Aleef Mart vendors to increase your savings.</li>
+            </ul>
+        
+            <p>Our main goal is to market quality products & provide gratified services to win the hearts of customers.</p>
+            <p>Our mission is to increase customer savings and reduce expenses.</p>
+        
+            <p><strong>Regards & Thanks,</strong><br>Aleef Mart</p>
 
             <a href="{{env('FRONT_URL')}}/profile" target="_blank" class="cta-button">Go to My PRO Dashboard</a>
         </div>

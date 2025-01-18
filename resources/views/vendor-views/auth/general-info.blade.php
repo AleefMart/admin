@@ -182,6 +182,14 @@
                                 <div class="col-lg-6">
                                     <div class="mb-4">
                                         <div class="form-group">
+                                            <label class="input-label" for="tax">{{ translate('messages.refer_code') }}</label>
+                                            <input type="text" id="refer_code" name="refer_code" class="form-control __form-control"
+                                                placeholder="{{ translate('messages.refer_code') }}"
+                                                value="{{ old('refer_code') }}">
+                                        </div>
+                                    </div>
+                                    <div class="mb-4">
+                                        <div class="form-group">
                                             <label class="input-label" for="tax">{{ translate('messages.vat/tax') }} (%)</label>
                                             <input type="number" id="tax" name="tax" class="form-control __form-control"
                                                 placeholder="{{ translate('messages.vat/tax') }}" min="0" step=".01" required
