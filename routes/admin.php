@@ -369,6 +369,9 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
             Route::get('currency-update/{id}', 'BusinessSettingsController@currency_edit')->name('currency-update');
             Route::put('currency-update/{id}', 'BusinessSettingsController@currency_update');
             Route::delete('currency-delete/{id}', 'BusinessSettingsController@currency_delete')->name('currency-delete');
+            Route::get('currency-status/{id}', 'BusinessSettingsController@currency_status')->name('currency-status');
+            Route::get('set-default-currency/{id}', 'BusinessSettingsController@set_default_currency')->name('set-default-currency');
+            Route::get('update-exchange-rates', 'BusinessSettingsController@update_exchange_rates')->name('update-exchange-rates');
 
             Route::get('pages/business-page/terms-and-conditions', 'BusinessSettingsController@terms_and_conditions')->name('terms-and-conditions');
             Route::post('pages/business-page/terms-and-conditions', 'BusinessSettingsController@terms_and_conditions_update');

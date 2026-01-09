@@ -34,6 +34,16 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
     Route::get('zone/list', 'ZoneController@get_zones');
     Route::get('zone/check', 'ZoneController@zonesCheck');
 
+    // Currency routes
+    Route::group(['prefix' => 'currencies'], function () {
+        Route::get('/', 'CurrencyController@index');
+        Route::get('/exchange-rates', 'CurrencyController@exchangeRates');
+        Route::post('/convert', 'CurrencyController@convert');
+        Route::get('/multi-price', 'CurrencyController@getMultiCurrencyPrice');
+        Route::get('/payment-methods/{currency_code}', 'CurrencyController@getSupportedPaymentMethods');
+        Route::post('/suggest', 'CurrencyController@getCurrencySuggestion');
+    });
+
     Route::get('offline_payment_method_list', 'ConfigController@offline_payment_method_list');
     Route::group(['prefix' => 'auth', 'namespace' => 'Auth'], function () {
         Route::post('sign-up', 'CustomerAuthController@register');
@@ -327,6 +337,12 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
             Route::post('external-update-data', 'CustomerController@externalUpdateCustomer')->withoutMiddleware(['auth:api','module-check']);
             Route::get('notifications', 'NotificationController@get_notifications');
             Route::get('info', 'CustomerController@info');
+            
+            // Currency preference routes
+            Route::group(['prefix' => 'currency'], function () {
+                Route::get('preference', 'CurrencyController@getUserCurrency');
+                Route::post('preference', 'CurrencyController@setUserCurrency');
+            });
             Route::get('update-zone', 'CustomerController@update_zone');
             Route::post('update-profile', 'CustomerController@update_profile');
             Route::post('update-interest', 'CustomerController@update_interest');
@@ -395,6 +411,12 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
 
         });
         Route::group(['prefix' => 'customer', 'middleware' => 'apiGuestCheck'], function () {
+            // Currency preference routes for guests
+            Route::group(['prefix' => 'currency'], function () {
+                Route::get('preference', 'CurrencyController@getUserCurrency');
+                Route::post('preference', 'CurrencyController@setUserCurrency');
+            });
+            
             Route::group(['prefix' => 'order'], function () {
                 Route::get('list', 'OrderController@get_order_list');
                 Route::get('running-orders', 'OrderController@get_running_orders');

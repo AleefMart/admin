@@ -1930,21 +1930,36 @@ class BusinessSettingsController extends Controller
 
     public function currency_index()
     {
-        return view('admin-views.business-settings.currency-index');
+        $currencies = Currency::orderBy('currency_code')->paginate(15);
+        $defaultCurrency = Currency::default()->first();
+        return view('admin-views.business-settings.currency-index', compact('currencies', 'defaultCurrency'));
     }
 
     public function currency_store(Request $request)
     {
         $request->validate([
-            'currency_code' => 'required|unique:currencies',
+            'currency_code' => 'required|unique:currencies|size:3',
+            'currency_symbol' => 'required',
+            'country' => 'required',
+            'exchange_rate' => 'required|numeric|min:0',
+            'decimal_places' => 'required|integer|min:0|max:8',
         ]);
 
         Currency::create([
             "country" => $request['country'],
-            "currency_code" => $request['currency_code'],
-            "currency_symbol" => $request['symbol'],
+            "currency_code" => strtoupper($request['currency_code']),
+            "currency_symbol" => $request['currency_symbol'],
             "exchange_rate" => $request['exchange_rate'],
+            "decimal_places" => $request['decimal_places'],
+            "is_active" => $request->boolean('is_active', false),
+            "is_default" => false, // Only one default currency allowed
+            "rate_updated_at" => now(),
+            "rate_source" => 'manual'
         ]);
+
+        // Clear currency cache
+        \App\Services\CurrencyService::clearCache();
+
         Toastr::success(translate('messages.currency_added_successfully'));
         return back();
     }
@@ -1952,25 +1967,133 @@ class BusinessSettingsController extends Controller
     public function currency_edit($id)
     {
         $currency = Currency::find($id);
+        if (!$currency) {
+            Toastr::error(translate('messages.currency_not_found'));
+            return back();
+        }
         return view('admin-views.business-settings.currency-update', compact('currency'));
     }
 
     public function currency_update(Request $request, $id)
     {
-        Currency::where(['id' => $id])->update([
-            "country" => $request['country'],
-            "currency_code" => $request['currency_code'],
-            "currency_symbol" => $request['symbol'],
-            "exchange_rate" => $request['exchange_rate'],
+        $request->validate([
+            'currency_code' => 'required|size:3|unique:currencies,currency_code,' . $id,
+            'currency_symbol' => 'required',
+            'country' => 'required',
+            'exchange_rate' => 'required|numeric|min:0',
+            'decimal_places' => 'required|integer|min:0|max:8',
         ]);
+
+        $currency = Currency::find($id);
+        if (!$currency) {
+            Toastr::error(translate('messages.currency_not_found'));
+            return back();
+        }
+
+        $currency->update([
+            "country" => $request['country'],
+            "currency_code" => strtoupper($request['currency_code']),
+            "currency_symbol" => $request['currency_symbol'],
+            "exchange_rate" => $request['exchange_rate'],
+            "decimal_places" => $request['decimal_places'],
+            "is_active" => $request->boolean('is_active', $currency->is_active),
+            "rate_updated_at" => now(),
+            "rate_source" => 'manual'
+        ]);
+
+        // Clear currency cache
+        \App\Services\CurrencyService::clearCache();
+
         Toastr::success(translate('messages.currency_updated_successfully'));
-        return redirect('store-panel/business-settings/currency-add');
+        return redirect()->route('admin.business-settings.currency-add');
     }
 
     public function currency_delete($id)
     {
-        Currency::where(['id' => $id])->delete();
+        $currency = Currency::find($id);
+        if (!$currency) {
+            Toastr::error(translate('messages.currency_not_found'));
+            return back();
+        }
+
+        if ($currency->is_default) {
+            Toastr::error(translate('messages.cannot_delete_default_currency'));
+            return back();
+        }
+
+        // Check if currency is used in orders
+        $orderCount = \App\Models\Order::where('currency_code', $currency->currency_code)->count();
+        if ($orderCount > 0) {
+            Toastr::error(translate('messages.currency_used_in_orders'));
+            return back();
+        }
+
+        $currency->delete();
+
+        // Clear currency cache
+        \App\Services\CurrencyService::clearCache();
+
         Toastr::success(translate('messages.currency_deleted_successfully'));
+        return back();
+    }
+
+    public function currency_status($id)
+    {
+        $currency = Currency::find($id);
+        if (!$currency) {
+            Toastr::error(translate('messages.currency_not_found'));
+            return back();
+        }
+
+        $currency->is_active = !$currency->is_active;
+        $currency->save();
+
+        // Clear currency cache
+        \App\Services\CurrencyService::clearCache();
+
+        Toastr::success(translate('messages.currency_status_updated'));
+        return back();
+    }
+
+    public function set_default_currency($id)
+    {
+        $currency = Currency::find($id);
+        if (!$currency || !$currency->is_active) {
+            Toastr::error(translate('messages.currency_not_found_or_inactive'));
+            return back();
+        }
+
+        // Remove default from all currencies
+        Currency::where('is_default', true)->update(['is_default' => false]);
+
+        // Set new default
+        $currency->is_default = true;
+        $currency->save();
+
+        // Update business setting
+        $businessSetting = BusinessSetting::where('key', 'currency')->first();
+        if ($businessSetting) {
+            $businessSetting->value = $currency->currency_code;
+            $businessSetting->save();
+        }
+
+        // Clear currency cache
+        \App\Services\CurrencyService::clearCache();
+
+        Toastr::success(translate('messages.default_currency_updated'));
+        return back();
+    }
+
+    public function update_exchange_rates()
+    {
+        $success = \App\Services\CurrencyService::updateExchangeRates(true);
+        
+        if ($success) {
+            Toastr::success(translate('messages.exchange_rates_updated'));
+        } else {
+            Toastr::error(translate('messages.exchange_rates_update_failed'));
+        }
+
         return back();
     }
 

@@ -1151,8 +1151,16 @@ class Helpers
 
 
 
-    public static function format_currency($value)
+    public static function format_currency($value, $currencyCode = null, $symbolPosition = null)
     {
+        if ($currencyCode) {
+            $currency = Currency::where('currency_code', $currencyCode)->first();
+            if ($currency) {
+                $position = $symbolPosition ?? self::get_business_settings('currency_symbol_position') ?? 'left';
+                return $currency->formatAmount($value, $position);
+            }
+        }
+
         if (!config('currency_symbol_position') ){
             $currency_symbol_position = BusinessSetting::where(['key' => 'currency_symbol_position'])->first()?->value;
             Config::set('currency_symbol_position', $currency_symbol_position );
@@ -1162,6 +1170,46 @@ class Helpers
         }
 
         return $currency_symbol_position == 'right' ? number_format($value, config('round_up_to_digit')) . ' ' . self::currency_symbol() : self::currency_symbol() . ' ' . number_format($value, config('round_up_to_digit'));
+    }
+
+    /**
+     * Get all active currencies
+     */
+    public static function get_active_currencies()
+    {
+        return Currency::active()->orderBy('currency_code')->get();
+    }
+
+    /**
+     * Convert currency amount
+     */
+    public static function convert_currency($amount, $fromCurrency, $toCurrency)
+    {
+        return \App\Services\CurrencyService::convert($amount, $fromCurrency, $toCurrency);
+    }
+
+    /**
+     * Get user's preferred currency
+     */
+    public static function get_user_currency($userId = null, $guestId = null)
+    {
+        return \App\Services\CurrencyService::getUserCurrency($userId, $guestId);
+    }
+
+    /**
+     * Format amount with specific currency
+     */
+    public static function format_currency_with_code($amount, $currencyCode, $symbolPosition = null)
+    {
+        return \App\Services\CurrencyService::formatAmount($amount, $currencyCode, $symbolPosition);
+    }
+
+    /**
+     * Get currency symbol by code
+     */
+    public static function get_currency_symbol($currencyCode)
+    {
+        return \App\Services\CurrencyService::getCurrencySymbol($currencyCode);
     }
 
     public static function sendNotificationToHttp(array|null $data)
