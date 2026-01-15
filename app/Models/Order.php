@@ -201,11 +201,6 @@ class Order extends Model
         return $this->belongsTo(Currency::class, 'currency_code', 'currency_code');
     }
 
-    public function payments()
-    {
-        return $this->hasMany(OrderPayment::class);
-    }
-
     /**
      * Get formatted order amount with currency
      */
