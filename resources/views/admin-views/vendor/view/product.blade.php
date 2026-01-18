@@ -218,7 +218,7 @@
 
                                             <td>
                                                 <div class="mw--85px">
-                                                    {{ \App\CentralLogics\Helpers::format_currency($food['price']) }}
+                                                    {{ \App\CentralLogics\Helpers::format_currency_by_store($food['price'], $store) }}
                                                 </div>
                                             </td>
                                             <td>
@@ -307,7 +307,7 @@
                                                     </div>
                                                 </td>
                                             @endif
-                                            <td>{{ \App\CentralLogics\Helpers::format_currency($food['price']) }}</td>
+                                            <td>{{ \App\CentralLogics\Helpers::format_currency_by_store($food['price'], $store) }}</td>
                                             <td>
                                                 <label class="toggle-switch toggle-switch-sm"
                                                     for="stocksCheckbox{{ $food->id }}">

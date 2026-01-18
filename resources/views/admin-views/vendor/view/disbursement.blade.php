@@ -81,7 +81,7 @@
                                         #{{ $store->disbursement_id }}
                                     </td>
                                     <td>
-                                        {{\App\CentralLogics\Helpers::format_currency($store['disbursement_amount'])}}
+                                        {{\App\CentralLogics\Helpers::format_currency_by_store($store['disbursement_amount'], $store)}}
                                     </td>
                                     <td>
                                         <div>
@@ -159,7 +159,7 @@
                                                                         </li>
                                                                         <li class="d-flex flex-wrap">
                                                                             <span class="name">{{ translate('amount') }}</span>
-                                                                            <strong>{{\App\CentralLogics\Helpers::format_currency($store['disbursement_amount'])}}</strong>
+                                                                            <strong>{{\App\CentralLogics\Helpers::format_currency_by_store($store['disbursement_amount'], $store)}}</strong>
                                                                         </li>
                                                                         @forelse(json_decode($store->withdraw_method->method_fields, true) as $key=> $item)
                                                                             <li class="d-flex flex-wrap">

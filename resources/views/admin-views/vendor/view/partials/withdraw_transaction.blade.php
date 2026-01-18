@@ -16,7 +16,7 @@
                 <tr>
                     <td scope="row">{{$k+$withdraw_transaction->firstItem()}}</td>
                     <td>{{date('Y-m-d '.config('timeformat'), strtotime($wt->created_at))}}</td>
-                    <td>{{\App\CentralLogics\Helpers::format_currency($wt->amount)}}</td>
+                    <td>{{\App\CentralLogics\Helpers::format_currency_by_store($wt->amount, $store)}}</td>
                     <td>
                         @if($wt->approved==0)
                             <label class="badge badge-primary">{{ translate('messages.pending') }}</label>

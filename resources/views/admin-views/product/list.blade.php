@@ -255,7 +255,7 @@
                             </td>
                             <td>
                                 <div class="text-right mw--85px">
-                                    {{\App\CentralLogics\Helpers::format_currency($item['price'])}}
+                                    {{\App\CentralLogics\Helpers::format_currency_by_store($item['price'], $item->store)}}
                                 </div>
                             </td>
                             <td>

@@ -281,6 +281,8 @@ class VendorController extends Controller
         $store->latitude = $request->latitude;
         $store->longitude = $request->longitude;
         $store->zone_id = $request->zone_id;
+        $store->country_code = $request->country_code;
+        $store->currency_code = $request->currency_code;
         $store->tax = $request->tax;
         $store->is_affiliate_enable = $request->is_affiliate_enable ? true : false;
         $store->delivery_time = $request->minimum_delivery_time .'-'. $request->maximum_delivery_time.' '.$request->delivery_time_type;

@@ -189,12 +189,75 @@
                         </div>
                         <div class="card-body">
                             <div class="row g-3 my-0">
-                                <div class="col-md-6">
+                                <div class="col-md-4">
+                                    <div class="form-group mb-0">
+                                        <label class="input-label" for="country_code">{{translate('messages.store_country')}}<span class="form-label-secondary" data-toggle="tooltip" data-placement="right" data-original-title="{{translate('Select_the_country_where_this_store_is_located._This_will_determine_the_currency_for_product_pricing.')}}"><img src="{{asset('/public/assets/admin/img/info-circle.svg')}}" alt="{{translate('messages.store_country_hint')}}"></span></label>
+                                        <select name="country_code" id="country_code" class="form-control">
+                                            <option value="">{{translate('messages.select_country')}}</option>
+                                            <option value="US" {{$store->country_code == 'US' ? 'selected' : ''}}>{{translate('messages.united_states')}} (USD)</option>
+                                            <option value="BD" {{$store->country_code == 'BD' ? 'selected' : ''}}>{{translate('messages.bangladesh')}} (BDT)</option>
+                                            <option value="AE" {{$store->country_code == 'AE' ? 'selected' : ''}}>{{translate('messages.united_arab_emirates')}} (AED)</option>
+                                            <option value="SA" {{$store->country_code == 'SA' ? 'selected' : ''}}>{{translate('messages.saudi_arabia')}} (SAR)</option>
+                                            <option value="GB" {{$store->country_code == 'GB' ? 'selected' : ''}}>{{translate('messages.united_kingdom')}} (GBP)</option>
+                                            <option value="DE" {{$store->country_code == 'DE' ? 'selected' : ''}}>{{translate('messages.germany')}} (EUR)</option>
+                                            <option value="FR" {{$store->country_code == 'FR' ? 'selected' : ''}}>{{translate('messages.france')}} (EUR)</option>
+                                            <option value="JP" {{$store->country_code == 'JP' ? 'selected' : ''}}>{{translate('messages.japan')}} (JPY)</option>
+                                            <option value="CA" {{$store->country_code == 'CA' ? 'selected' : ''}}>{{translate('messages.canada')}} (CAD)</option>
+                                            <option value="AU" {{$store->country_code == 'AU' ? 'selected' : ''}}>{{translate('messages.australia')}} (AUD)</option>
+                                            <option value="IN" {{$store->country_code == 'IN' ? 'selected' : ''}}>{{translate('messages.india')}} (INR)</option>
+                                            <option value="CN" {{$store->country_code == 'CN' ? 'selected' : ''}}>{{translate('messages.china')}} (CNY)</option>
+                                            <option value="BR" {{$store->country_code == 'BR' ? 'selected' : ''}}>{{translate('messages.brazil')}} (BRL)</option>
+                                            <option value="MX" {{$store->country_code == 'MX' ? 'selected' : ''}}>{{translate('messages.mexico')}} (MXN)</option>
+                                            <option value="KR" {{$store->country_code == 'KR' ? 'selected' : ''}}>{{translate('messages.south_korea')}} (KRW)</option>
+                                            <option value="SG" {{$store->country_code == 'SG' ? 'selected' : ''}}>{{translate('messages.singapore')}} (SGD)</option>
+                                            <option value="QA" {{$store->country_code == 'QA' ? 'selected' : ''}}>{{translate('messages.qatar')}} (QAR)</option>
+                                            <option value="KW" {{$store->country_code == 'KW' ? 'selected' : ''}}>{{translate('messages.kuwait')}} (KWD)</option>
+                                            <option value="BH" {{$store->country_code == 'BH' ? 'selected' : ''}}>{{translate('messages.bahrain')}} (BHD)</option>
+                                            <option value="OM" {{$store->country_code == 'OM' ? 'selected' : ''}}>{{translate('messages.oman')}} (OMR)</option>
+                                            <option value="JO" {{$store->country_code == 'JO' ? 'selected' : ''}}>{{translate('messages.jordan')}} (JOD)</option>
+                                            <option value="EG" {{$store->country_code == 'EG' ? 'selected' : ''}}>{{translate('messages.egypt')}} (EGP)</option>
+                                            <option value="MA" {{$store->country_code == 'MA' ? 'selected' : ''}}>{{translate('messages.morocco')}} (MAD)</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
+                                    <div class="form-group mb-0">
+                                        <label class="input-label" for="currency_code">{{translate('messages.store_currency')}}<span class="form-label-secondary" data-toggle="tooltip" data-placement="right" data-original-title="{{translate('Select_the_currency_for_this_store._This_will_be_used_for_product_pricing_display.')}}"><img src="{{asset('/public/assets/admin/img/info-circle.svg')}}" alt="{{translate('messages.store_currency_hint')}}"></span></label>
+                                        <select name="currency_code" id="currency_code" class="form-control">
+                                            <option value="">{{translate('messages.select_currency')}}</option>
+                                            <option value="USD" {{$store->currency_code == 'USD' ? 'selected' : ''}}>USD - {{translate('messages.us_dollar')}}</option>
+                                            <option value="BDT" {{$store->currency_code == 'BDT' ? 'selected' : ''}}>BDT - {{translate('messages.bangladeshi_taka')}}</option>
+                                            <option value="AED" {{$store->currency_code == 'AED' ? 'selected' : ''}}>AED - {{translate('messages.uae_dirham')}}</option>
+                                            <option value="SAR" {{$store->currency_code == 'SAR' ? 'selected' : ''}}>SAR - {{translate('messages.saudi_riyal')}}</option>
+                                            <option value="GBP" {{$store->currency_code == 'GBP' ? 'selected' : ''}}>GBP - {{translate('messages.british_pound')}}</option>
+                                            <option value="EUR" {{$store->currency_code == 'EUR' ? 'selected' : ''}}>EUR - {{translate('messages.euro')}}</option>
+                                            <option value="JPY" {{$store->currency_code == 'JPY' ? 'selected' : ''}}>JPY - {{translate('messages.japanese_yen')}}</option>
+                                            <option value="CAD" {{$store->currency_code == 'CAD' ? 'selected' : ''}}>CAD - {{translate('messages.canadian_dollar')}}</option>
+                                            <option value="AUD" {{$store->currency_code == 'AUD' ? 'selected' : ''}}>AUD - {{translate('messages.australian_dollar')}}</option>
+                                            <option value="INR" {{$store->currency_code == 'INR' ? 'selected' : ''}}>INR - {{translate('messages.indian_rupee')}}</option>
+                                            <option value="CNY" {{$store->currency_code == 'CNY' ? 'selected' : ''}}>CNY - {{translate('messages.chinese_yuan')}}</option>
+                                            <option value="BRL" {{$store->currency_code == 'BRL' ? 'selected' : ''}}>BRL - {{translate('messages.brazilian_real')}}</option>
+                                            <option value="MXN" {{$store->currency_code == 'MXN' ? 'selected' : ''}}>MXN - {{translate('messages.mexican_peso')}}</option>
+                                            <option value="KRW" {{$store->currency_code == 'KRW' ? 'selected' : ''}}>KRW - {{translate('messages.south_korean_won')}}</option>
+                                            <option value="SGD" {{$store->currency_code == 'SGD' ? 'selected' : ''}}>SGD - {{translate('messages.singapore_dollar')}}</option>
+                                            <option value="QAR" {{$store->currency_code == 'QAR' ? 'selected' : ''}}>QAR - {{translate('messages.qatari_riyal')}}</option>
+                                            <option value="KWD" {{$store->currency_code == 'KWD' ? 'selected' : ''}}>KWD - {{translate('messages.kuwaiti_dinar')}}</option>
+                                            <option value="BHD" {{$store->currency_code == 'BHD' ? 'selected' : ''}}>BHD - {{translate('messages.bahraini_dinar')}}</option>
+                                            <option value="OMR" {{$store->currency_code == 'OMR' ? 'selected' : ''}}>OMR - {{translate('messages.omani_rial')}}</option>
+                                            <option value="JOD" {{$store->currency_code == 'JOD' ? 'selected' : ''}}>JOD - {{translate('messages.jordanian_dinar')}}</option>
+                                            <option value="EGP" {{$store->currency_code == 'EGP' ? 'selected' : ''}}>EGP - {{translate('messages.egyptian_pound')}}</option>
+                                            <option value="MAD" {{$store->currency_code == 'MAD' ? 'selected' : ''}}>MAD - {{translate('messages.moroccan_dirham')}}</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="col-md-4">
                                     <div class="form-group mb-0">
                                         <label class="input-label" for="tax">{{translate('messages.vat/tax')}} (%)</label>
                                         <input type="number" name="tax" class="form-control" placeholder="{{translate('messages.vat/tax')}}" min="0" step=".01" required value="{{$store->tax}}">
                                     </div>
                                 </div>
+                            </div>
+                            <div class="row g-3 my-0">
                                 <div class="col-md-6">
                                     <div class="position-relative">
                                         <label class="input-label" for="tax">{{translate('Estimated Delivery Time ( Min & Maximum Time)')}}</label>
@@ -411,6 +474,25 @@
     <script src="https://maps.googleapis.com/maps/api/js?key={{\App\Models\BusinessSetting::where('key', 'map_api_key')->first()->value}}&libraries=places&callback=initMap&v=3.45.8"></script>
     <script>
         "use strict";
+
+        // Country to currency mapping
+        const countryToCurrency = {
+            'US': 'USD', 'BD': 'BDT', 'AE': 'AED', 'SA': 'SAR', 'GB': 'GBP',
+            'DE': 'EUR', 'FR': 'EUR', 'JP': 'JPY', 'CA': 'CAD', 'AU': 'AUD',
+            'IN': 'INR', 'CN': 'CNY', 'BR': 'BRL', 'MX': 'MXN', 'KR': 'KRW',
+            'SG': 'SGD', 'QA': 'QAR', 'KW': 'KWD', 'BH': 'BHD', 'OM': 'OMR',
+            'JO': 'JOD', 'EG': 'EGP', 'MA': 'MAD'
+        };
+
+        // Auto-select currency when country changes
+        $('#country_code').on('change', function() {
+            const countryCode = $(this).val();
+            const currencyCode = countryToCurrency[countryCode];
+            if (currencyCode) {
+                $('#currency_code').val(currencyCode);
+            }
+        });
+
         $("#vendor_form").on('keydown', function(e){
             if (e.keyCode === 13) {
                 e.preventDefault();

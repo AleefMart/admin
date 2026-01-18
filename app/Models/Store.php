@@ -91,6 +91,8 @@ class Store extends Model
         'latitude',
         'longitude',
         'address',
+        'country_code',
+        'currency_code',
         'footer_text',
         'minimum_order',
         'comission',
@@ -441,6 +443,14 @@ class Store extends Model
     public function zone(): BelongsTo
     {
         return $this->belongsTo(Zone::class);
+    }
+
+    /**
+     * @return BelongsTo
+     */
+    public function currency(): BelongsTo
+    {
+        return $this->belongsTo(Currency::class, 'currency_code', 'currency_code');
     }
 
     /**

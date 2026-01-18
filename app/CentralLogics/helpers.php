@@ -1123,6 +1123,130 @@ class Helpers
         return $config;
     }
 
+    /**
+     * Format currency based on store location
+     */
+    public static function format_currency_by_store($value, $store = null, $currencyCode = null, $symbolPosition = null)
+    {
+        // If store is provided and has a currency preference, use it
+        if ($store && $store->currency_code) {
+            return self::format_currency($value, $store->currency_code, $symbolPosition);
+        }
+        
+        // If store is provided and has country code, determine currency from country
+        if ($store && $store->country_code) {
+            $storeCurrency = self::getCurrencyByCountryCode($store->country_code);
+            if ($storeCurrency) {
+                return self::format_currency($value, $storeCurrency, $symbolPosition);
+            }
+        }
+        
+        // Fallback to provided currency code or default
+        return self::format_currency($value, $currencyCode, $symbolPosition);
+    }
+
+    /**
+     * Get currency code by country code
+     */
+    public static function getCurrencyByCountryCode($countryCode)
+    {
+        $countryToCurrency = [
+            'US' => 'USD', 'USA' => 'USD',
+            'BD' => 'BDT', 'BGD' => 'BDT',
+            'AE' => 'AED', 'ARE' => 'AED',
+            'SA' => 'SAR', 'SAU' => 'SAR',
+            'GB' => 'GBP', 'GBR' => 'GBP',
+            'DE' => 'EUR', 'DEU' => 'EUR',
+            'FR' => 'EUR', 'FRA' => 'EUR',
+            'IT' => 'EUR', 'ITA' => 'EUR',
+            'ES' => 'EUR', 'ESP' => 'EUR',
+            'NL' => 'EUR', 'NLD' => 'EUR',
+            'JP' => 'JPY', 'JPN' => 'JPY',
+            'CA' => 'CAD', 'CAN' => 'CAD',
+            'AU' => 'AUD', 'AUS' => 'AUD',
+            'CH' => 'CHF', 'CHE' => 'CHF',
+            'CN' => 'CNY', 'CHN' => 'CNY',
+            'IN' => 'INR', 'IND' => 'INR',
+            'BR' => 'BRL', 'BRA' => 'BRL',
+            'MX' => 'MXN', 'MEX' => 'MXN',
+            'KR' => 'KRW', 'KOR' => 'KRW',
+            'SG' => 'SGD', 'SGP' => 'SGD',
+            'HK' => 'HKD', 'HKG' => 'HKD',
+            'NO' => 'NOK', 'NOR' => 'NOK',
+            'SE' => 'SEK', 'SWE' => 'SEK',
+            'DK' => 'DKK', 'DNK' => 'DKK',
+            'PL' => 'PLN', 'POL' => 'PLN',
+            'CZ' => 'CZK', 'CZE' => 'CZK',
+            'HU' => 'HUF', 'HUN' => 'HUF',
+            'RO' => 'RON', 'ROU' => 'RON',
+            'BG' => 'BGN', 'BGR' => 'BGN',
+            'HR' => 'EUR', 'HRV' => 'EUR',
+            'RU' => 'RUB', 'RUS' => 'RUB',
+            'TR' => 'TRY', 'TUR' => 'TRY',
+            'ZA' => 'ZAR', 'ZAF' => 'ZAR',
+            'EG' => 'EGP', 'EGY' => 'EGP',
+            'IL' => 'ILS', 'ISR' => 'ILS',
+            'TH' => 'THB', 'THA' => 'THB',
+            'MY' => 'MYR', 'MYS' => 'MYR',
+            'ID' => 'IDR', 'IDN' => 'IDR',
+            'PH' => 'PHP', 'PHL' => 'PHP',
+            'VN' => 'VND', 'VNM' => 'VND',
+            'PK' => 'PKR', 'PAK' => 'PKR',
+            'LK' => 'LKR', 'LKA' => 'LKR',
+            'NZ' => 'NZD', 'NZL' => 'NZD',
+            'AR' => 'ARS', 'ARG' => 'ARS',
+            'CL' => 'CLP', 'CHL' => 'CLP',
+            'CO' => 'COP', 'COL' => 'COP',
+            'PE' => 'PEN', 'PER' => 'PEN',
+            'UY' => 'UYU', 'URY' => 'UYU',
+            'NG' => 'NGN', 'NGA' => 'NGN',
+            'KE' => 'KES', 'KEN' => 'KES',
+            'GH' => 'GHS', 'GHA' => 'GHS',
+            'MA' => 'MAD', 'MAR' => 'MAD',
+            'TN' => 'TND', 'TUN' => 'TND',
+            // Arabic countries
+            'QA' => 'QAR', 'QAT' => 'QAR',
+            'KW' => 'KWD', 'KWT' => 'KWD',
+            'BH' => 'BHD', 'BHR' => 'BHD',
+            'OM' => 'OMR', 'OMN' => 'OMR',
+            'JO' => 'JOD', 'JOR' => 'JOD',
+            'LB' => 'LBP', 'LBN' => 'LBP',
+            'SY' => 'SYP', 'SYR' => 'SYP',
+            'IQ' => 'IQD', 'IRQ' => 'IQD',
+            'YE' => 'YER', 'YEM' => 'YER',
+            'LY' => 'LYD', 'LBY' => 'LYD',
+            'DZ' => 'DZD', 'DZA' => 'DZD',
+            'SD' => 'SDG', 'SDN' => 'SDG',
+        ];
+
+        return $countryToCurrency[strtoupper($countryCode)] ?? null;
+    }
+
+    /**
+     * Convert Western numerals to Arabic-Indic numerals
+     */
+    public static function convertToArabicNumerals($number)
+    {
+        $westernNumerals = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+        $arabicNumerals = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
+        
+        return str_replace($westernNumerals, $arabicNumerals, $number);
+    }
+
+    /**
+     * Format numbers with English numerals regardless of locale
+     */
+    public static function format_number($value, $decimals = 0, $decimalSeparator = '.', $thousandsSeparator = ',')
+    {
+        // Force English locale for number formatting to avoid Arabic numerals
+        $currentLocale = app()->getLocale();
+        app()->setLocale('en');
+        $formattedNumber = number_format($value, $decimals, $decimalSeparator, $thousandsSeparator);
+        app()->setLocale($currentLocale);
+        
+        return $formattedNumber;
+    }
+
     public static function currency_code()
     {
         if (!config('currency') ){
@@ -1137,10 +1261,56 @@ class Helpers
     }
 
 
+    /**
+     * Get currency symbol based on store location
+     */
+    public static function currency_symbol_by_store($store = null)
+    {
+        // If store is provided and has a currency preference, use it
+        if ($store && $store->currency_code) {
+            $currency = Currency::where('currency_code', $store->currency_code)->first();
+            if ($currency) {
+                $currentLocale = app()->getLocale();
+                if ($currentLocale === 'en' && $currency->currency_symbol && preg_match('/[\x{0600}-\x{06FF}]/u', $currency->currency_symbol)) {
+                    // If interface is English but currency has Arabic symbols, use currency code instead
+                    return $store->currency_code;
+                }
+                return $currency->currency_symbol;
+            }
+        }
+        
+        // If store is provided and has country code, determine currency from country
+        if ($store && $store->country_code) {
+            $storeCurrency = self::getCurrencyByCountryCode($store->country_code);
+            if ($storeCurrency) {
+                $currency = Currency::where('currency_code', $storeCurrency)->first();
+                if ($currency) {
+                    $currentLocale = app()->getLocale();
+                    if ($currentLocale === 'en' && $currency->currency_symbol && preg_match('/[\x{0600}-\x{06FF}]/u', $currency->currency_symbol)) {
+                        return $storeCurrency;
+                    }
+                    return $currency->currency_symbol;
+                }
+            }
+        }
+        
+        // Fallback to default currency symbol
+        return self::currency_symbol();
+    }
+
     public static function currency_symbol()
     {
         if (!config('currency_symbol') ){
             $currency_symbol = Currency::where(['currency_code' => Helpers::currency_code()])->first()?->currency_symbol;
+            
+            // Handle currency symbol based on interface language
+            $currentLocale = app()->getLocale();
+            if ($currentLocale === 'en' && $currency_symbol && preg_match('/[\x{0600}-\x{06FF}]/u', $currency_symbol)) {
+                // If interface is English but currency has Arabic symbols, use currency code instead
+                $currency_symbol = Helpers::currency_code(); // Use currency code like "AED" instead of "د.إ.‏"
+            }
+            // For Arabic interface, keep original currency symbols (including Arabic ones)
+            
             Config::set('currency_symbol', $currency_symbol );
         }
         else{
@@ -1169,7 +1339,19 @@ class Helpers
             $currency_symbol_position =config('currency_symbol_position');
         }
 
-        return $currency_symbol_position == 'right' ? number_format($value, config('round_up_to_digit')) . ' ' . self::currency_symbol() : self::currency_symbol() . ' ' . number_format($value, config('round_up_to_digit'));
+        // Format numbers based on current locale
+        $currentLocale = app()->getLocale();
+        if ($currentLocale === 'ar') {
+            // For Arabic, use Arabic-Indic numerals and keep original formatting
+            $formattedNumber = self::convertToArabicNumerals(number_format($value, config('round_up_to_digit')));
+        } else {
+            // For English and other languages, force English numerals
+            app()->setLocale('en');
+            $formattedNumber = number_format($value, config('round_up_to_digit'));
+            app()->setLocale($currentLocale);
+        }
+
+        return $currency_symbol_position == 'right' ? $formattedNumber . ' ' . self::currency_symbol() : self::currency_symbol() . ' ' . $formattedNumber;
     }
 
     /**
@@ -2539,7 +2721,19 @@ class Helpers
         }
         $currency_symbol_position = session()->get('currency_symbol_position');
 
-        return $currency_symbol_position == 'right' ? number_format($n, config('round_up_to_digit')).$suffix . ' ' . self::currency_symbol() : self::currency_symbol() . ' ' . number_format($n, config('round_up_to_digit')).$suffix;
+        // Format numbers based on current locale
+        $currentLocale = app()->getLocale();
+        if ($currentLocale === 'ar') {
+            // For Arabic, use Arabic-Indic numerals
+            $formattedNumber = self::convertToArabicNumerals(number_format($n, config('round_up_to_digit')));
+        } else {
+            // For English and other languages, force English numerals
+            app()->setLocale('en');
+            $formattedNumber = number_format($n, config('round_up_to_digit'));
+            app()->setLocale($currentLocale);
+        }
+
+        return $currency_symbol_position == 'right' ? $formattedNumber.$suffix . ' ' . self::currency_symbol() : self::currency_symbol() . ' ' . $formattedNumber.$suffix;
     }
     // public static function export_attributes($collection){
     //     $data = [];

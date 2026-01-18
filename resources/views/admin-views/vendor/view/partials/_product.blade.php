@@ -15,7 +15,7 @@
     <td>
     {{Str::limit($food->category?$food->category->name:translate('messages.category_deleted'),20,'...')}}
     </td>
-    <td>{{\App\CentralLogics\Helpers::format_currency($food['price'])}}</td>
+    <td>{{\App\CentralLogics\Helpers::format_currency_by_store($food['price'], $store)}}</td>
     <td>
         <label class="toggle-switch toggle-switch-sm" for="stocksCheckbox{{$food->id}}">
             <input type="checkbox" class="toggle-switch-input redirect-url" data-url="{{route('admin.item.status',[$food['id'],$food->status?0:1])}}" id="stocksCheckbox{{$food->id}}" {{$food->status?'checked':''}}>

@@ -84,11 +84,30 @@ class Currency extends Model
      */
     public function formatAmount($amount, $symbolPosition = 'left')
     {
-        $formattedAmount = number_format($amount, $this->decimal_places);
+        $currentLocale = app()->getLocale();
+        
+        if ($currentLocale === 'ar') {
+            // For Arabic, use Arabic-Indic numerals and keep original symbols
+            $formattedAmount = \App\CentralLogics\Helpers::convertToArabicNumerals(
+                number_format($amount, $this->decimal_places)
+            );
+            $symbol = $this->currency_symbol; // Keep original Arabic symbols
+        } else {
+            // For English and other languages, force English numerals
+            app()->setLocale('en');
+            $formattedAmount = number_format($amount, $this->decimal_places);
+            app()->setLocale($currentLocale);
+            
+            // Use appropriate currency symbol based on interface language
+            $symbol = $this->currency_symbol;
+            if (preg_match('/[\x{0600}-\x{06FF}]/u', $symbol)) {
+                $symbol = $this->currency_code; // Use currency code like "AED" instead of Arabic symbols
+            }
+        }
         
         return $symbolPosition === 'right' 
-            ? $formattedAmount . ' ' . $this->currency_symbol
-            : $this->currency_symbol . ' ' . $formattedAmount;
+            ? $formattedAmount . ' ' . $symbol
+            : $symbol . ' ' . $formattedAmount;
     }
 
     /**

@@ -160,7 +160,8 @@
                             @endif
                             <td>
                                 <div class="mw--85px">
-                                    {{\App\CentralLogics\Helpers::format_currency($item['price'])}}
+                                    @php($store = \App\CentralLogics\Helpers::get_store_data())
+                                    {{\App\CentralLogics\Helpers::format_currency_by_store($item['price'], $store)}}
                                 </div>
                             </td>
                             <td>
