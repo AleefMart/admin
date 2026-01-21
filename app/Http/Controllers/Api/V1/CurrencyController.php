@@ -306,6 +306,104 @@ class CurrencyController extends Controller
     }
 
     /**
+     * Get currency analytics dashboard data
+     */
+    public function getAnalytics(Request $request)
+    {
+        try {
+            $days = $request->get('days', 30);
+            $currencies = CurrencyService::getActiveCurrencies();
+            
+            $analytics = [
+                'overview' => [
+                    'total_currencies' => $currencies->count(),
+                    'active_currencies' => $currencies->where('is_active', true)->count(),
+                    'default_currency' => CurrencyService::getDefaultCurrency(),
+                    'last_rate_update' => $currencies->max('rate_updated_at')
+                ],
+                'exchange_rates' => CurrencyService::getExchangeRates(),
+                'volatility_scores' => CurrencyService::getVolatilityScores($days),
+                'performance' => [],
+                'trends' => []
+            ];
+
+            // Get performance data for each currency
+            foreach ($currencies->take(10) as $currency) { // Limit to top 10 for performance
+                $performance = CurrencyService::getCurrencyPerformance($currency->currency_code, $days);
+                if ($performance) {
+                    $analytics['performance'][$currency->currency_code] = $performance;
+                }
+
+                $trends = CurrencyService::getRateTrends($currency->currency_code, $days);
+                if ($trends->isNotEmpty()) {
+                    $analytics['trends'][$currency->currency_code] = $trends->take(7); // Last 7 days
+                }
+            }
+
+            return response()->json($analytics, 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'errors' => [['code' => 'analytics', 'message' => 'Failed to fetch currency analytics']]
+            ], 500);
+        }
+    }
+
+    /**
+     * Convert points to currency
+     */
+    public function convertPointsToCurrency(Request $request)
+    {
+        $validator = Validator::make($request->all(), [
+            'points' => 'required|numeric|min:1',
+            'target_currency' => 'required|string|size:3|exists:currencies,currency_code',
+            'guest_id' => $request->user() ? 'nullable' : 'required|string'
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['errors' => Helpers::error_processor($validator)], 403);
+        }
+
+        try {
+            $userId = $request->user()?->id;
+            $guestId = $request->guest_id;
+            $points = $request->points;
+            $targetCurrency = $request->target_currency;
+
+            // Get user's current currency
+            $userCurrency = CurrencyService::getUserCurrency($userId, $guestId);
+            
+            // Get point conversion rate (1 point = 0.01 of base currency)
+            $pointValue = Helpers::get_business_settings('loyalty_point_exchange_rate') ?? 0.01;
+            $baseAmount = $points * $pointValue;
+
+            // Convert to target currency if different from base
+            $defaultCurrency = CurrencyService::getDefaultCurrency();
+            $convertedAmount = CurrencyService::convert(
+                $baseAmount,
+                $defaultCurrency->currency_code,
+                $targetCurrency
+            );
+
+            $formattedAmount = CurrencyService::formatAmount($convertedAmount, $targetCurrency);
+
+            return response()->json([
+                'points' => $points,
+                'point_value' => $pointValue,
+                'base_amount' => $baseAmount,
+                'base_currency' => $defaultCurrency->currency_code,
+                'target_currency' => $targetCurrency,
+                'converted_amount' => $convertedAmount,
+                'formatted_amount' => $formattedAmount,
+                'exchange_rate' => $convertedAmount / $baseAmount
+            ], 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'errors' => [['code' => 'points_conversion', 'message' => 'Failed to convert points to currency']]
+            ], 500);
+        }
+    }
+
+    /**
      * Get user-friendly suggestion message
      */
     private function getSuggestionMessage($suggestion)

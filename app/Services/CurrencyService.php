@@ -4,6 +4,8 @@ namespace App\Services;
 
 use App\Models\Currency;
 use App\Models\UserCurrencyPreference;
+use App\Models\CurrencyExchangeHistory;
+use App\Models\CurrencyPricingRule;
 use App\CentralLogics\Helpers;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -137,11 +139,24 @@ class CurrencyService
                     $updatedCount = 0;
                     foreach ($outdatedCurrencies as $currency) {
                         if (isset($rates[$currency->currency_code])) {
+                            $previousRate = $currency->exchange_rate;
+                            $newRate = $rates[$currency->currency_code];
+                            
+                            // Update currency
                             $currency->update([
-                                'exchange_rate' => $rates[$currency->currency_code],
+                                'exchange_rate' => $newRate,
                                 'rate_updated_at' => $lastUpdated ? Carbon::parse($lastUpdated) : now(),
                                 'rate_source' => 'exchangerate-api.com v6'
                             ]);
+                            
+                            // Record history
+                            CurrencyExchangeHistory::recordRate(
+                                $currency->currency_code,
+                                $newRate,
+                                $previousRate,
+                                'exchangerate-api.com v6'
+                            );
+                            
                             $updatedCount++;
                         }
                     }
@@ -298,5 +313,95 @@ class CurrencyService
         Cache::forget(self::CACHE_KEY_EXCHANGE_RATES);
         Cache::forget(self::CACHE_KEY_ACTIVE_CURRENCIES);
         Cache::forget('business_settings_currency_symbol');
+    }
+
+    /**
+     * Get exchange rate history for a currency
+     */
+    public static function getExchangeRateHistory($currencyCode, $days = 30)
+    {
+        return CurrencyExchangeHistory::getHistoryForCurrency($currencyCode, now()->subDays($days));
+    }
+
+    /**
+     * Get rate trends for analytics
+     */
+    public static function getRateTrends($currencyCode, $days = 30)
+    {
+        return CurrencyExchangeHistory::getRateTrends($currencyCode, $days);
+    }
+
+    /**
+     * Get volatility scores for all currencies
+     */
+    public static function getVolatilityScores($days = 30)
+    {
+        $currencies = self::getActiveCurrencies();
+        $volatilityScores = [];
+
+        foreach ($currencies as $currency) {
+            $volatilityScores[$currency->currency_code] = CurrencyExchangeHistory::getVolatilityScore($currency->currency_code, $days);
+        }
+
+        return $volatilityScores;
+    }
+
+    /**
+     * Convert amount between currencies with pricing rules
+     */
+    public static function convertWithPricingRules($amount, $fromCurrency, $toCurrency, $productId = null, $categoryId = null, $brandId = null)
+    {
+        // First, do basic currency conversion
+        $convertedAmount = self::convert($amount, $fromCurrency, $toCurrency);
+        
+        // Then apply pricing rules for target currency
+        $pricingResult = CurrencyPricingRule::applyRulesToAmount(
+            $convertedAmount, 
+            $toCurrency, 
+            $productId, 
+            $categoryId, 
+            $brandId
+        );
+        
+        return [
+            'original_amount' => $amount,
+            'original_currency' => $fromCurrency,
+            'converted_amount' => $convertedAmount,
+            'final_amount' => $pricingResult['final_amount'],
+            'target_currency' => $toCurrency,
+            'exchange_rate' => $convertedAmount / $amount,
+            'pricing_adjustment' => $pricingResult['total_adjustment'],
+            'applied_rules' => $pricingResult['applied_rules']
+        ];
+    }
+
+    /**
+     * Get currency performance summary
+     */
+    public static function getCurrencyPerformance($currencyCode, $days = 30)
+    {
+        $history = CurrencyExchangeHistory::getHistoryForCurrency($currencyCode, now()->subDays($days));
+        
+        if ($history->isEmpty()) {
+            return null;
+        }
+
+        $rates = $history->pluck('exchange_rate')->toArray();
+        $latest = $history->first();
+        $oldest = $history->last();
+
+        return [
+            'currency_code' => $currencyCode,
+            'current_rate' => $latest->exchange_rate,
+            'period_start_rate' => $oldest->exchange_rate,
+            'period_change' => $latest->exchange_rate - $oldest->exchange_rate,
+            'period_change_percent' => $oldest->exchange_rate > 0 ? (($latest->exchange_rate - $oldest->exchange_rate) / $oldest->exchange_rate) * 100 : 0,
+            'highest_rate' => max($rates),
+            'lowest_rate' => min($rates),
+            'average_rate' => array_sum($rates) / count($rates),
+            'volatility_score' => CurrencyExchangeHistory::getVolatilityScore($currencyCode, $days),
+            'total_records' => $history->count(),
+            'period_days' => $days
+        ];
     }
 }

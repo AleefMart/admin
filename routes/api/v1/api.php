@@ -42,6 +42,8 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
         Route::get('/multi-price', 'CurrencyController@getMultiCurrencyPrice');
         Route::get('/payment-methods/{currency_code}', 'CurrencyController@getSupportedPaymentMethods');
         Route::post('/suggest', 'CurrencyController@getCurrencySuggestion');
+        Route::post('/convert-points', 'CurrencyController@convertPointsToCurrency');
+        Route::get('/analytics', 'CurrencyController@getAnalytics');
     });
 
     Route::get('offline_payment_method_list', 'ConfigController@offline_payment_method_list');
