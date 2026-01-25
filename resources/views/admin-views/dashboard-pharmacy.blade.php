@@ -35,6 +35,28 @@
                         @endforeach
                     </select>
                 </div>
+                
+                <!-- Country selector temporarily disabled for troubleshooting -->
+                <!--
+                <div class="col-sm-auto min--280">
+                    <select name="country_code" class="form-control js-select2-custom fetch_data_country_wise">
+                        <option value="all">{{ translate('All Countries') }}</option>
+                        @php
+                            try {
+                                $countries = \App\Models\Country::where('is_active', true)->orderBy('name')->get();
+                            } catch (\Exception $e) {
+                                $countries = collect();
+                            }
+                        @endphp
+                        @foreach($countries as $country)
+                            <option
+                                value="{{$country['iso2']}}" {{($params['country_code'] ?? 'all') == $country['iso2']?'selected':''}}>
+                                {{$country['name']}} ({{$country['currency_code'] ?? 'N/A'}})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                -->
             </div>
         </div>
         <!-- End Page Header -->
@@ -528,6 +550,15 @@
             let zone_id = $(this).val();
             fetch_data_zone_wise(zone_id);
         })
+
+        // Country filtering temporarily disabled
+        /*
+        $('.fetch_data_country_wise').on('change', function (){
+            let country_code = $(this).val();
+            fetch_data_country_wise(country_code);
+        })
+        */
+
         function fetch_data_zone_wise(zone_id) {
             $.ajaxSetup({
                 headers: {
@@ -544,6 +575,38 @@
                 },
                 success: function (data) {
                     insert_param('zone_id', zone_id);
+                    $('#order_stats').html(data.order_stats);
+                    $('#user-overview-board').html(data.user_overview);
+                    $('#monthly-earning-graph').html(data.monthly_graph);
+                    $('#popular-restaurants-view').html(data.popular_restaurants);
+                    $('#top-deliveryman-view').html(data.top_deliveryman);
+                    $('#top-rated-foods-view').html(data.top_rated_foods);
+                    $('#top-restaurants-view').html(data.top_restaurants);
+                    $('#top-selling-foods-view').html(data.top_selling_foods);
+                    $('#stat_zone').html(data.stat_zone);
+                },
+                complete: function () {
+                    $('#loading').hide()
+                }
+            });
+        }
+
+        function fetch_data_country_wise(country_code) {
+            $.ajaxSetup({
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                }
+            });
+            $.post({
+                url: '{{route('admin.dashboard-stats.country')}}',
+                data: {
+                    country_code: country_code
+                },
+                beforeSend: function () {
+                    $('#loading').show()
+                },
+                success: function (data) {
+                    insert_param('country_code', country_code);
                     $('#order_stats').html(data.order_stats);
                     $('#user-overview-board').html(data.user_overview);
                     $('#monthly-earning-graph').html(data.monthly_graph);

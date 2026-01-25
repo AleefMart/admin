@@ -5,12 +5,33 @@ use Illuminate\Support\Facades\Route;
 
 Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
 
-    Route::group(['middleware' => ['admin', 'current-module']], function () {
+    // Test route without middleware
+    Route::get('test-countries-simple', function() {
+        $countries = \App\Models\Country::where('is_active', true)
+                           ->whereNotNull('currency_code')
+                           ->whereNotNull('currency_symbol')
+                           ->whereNotNull('flag_url')
+                           ->orderBy('name')
+                           ->get();
+        return response()->json($countries);
+    })->name('test-countries-simple');
+
+    // Debug session route
+    Route::get('debug-session', function() {
+        return response()->json([
+            'session_country' => session('selected_country'),
+            'session_currency' => session('selected_currency'),
+            'all_session' => session()->all(),
+            'session_id' => session()->getId()
+        ]);
+    })->name('debug-session');
+
+    Route::group(['middleware' => ['admin', 'current-module', 'country-currency']], function () {
 //        Route::get('/test', function () {
 //            return view('admin-views.login-setup.login_page');
 //        });
 
-        Route::get('drivemond-panel', 'DriveMondController@drivemondExternalLogin')->name('drivemond-panel');
+        // Route::get('drivemond-panel', 'DriveMondController@drivemondExternalLogin')->name('drivemond-panel');
         Route::get('get-all-stores', 'VendorController@get_all_stores')->name('get_all_stores');
         Route::get('lang/{locale}', 'LanguageController@lang')->name('lang');
         Route::get('settings', 'SystemController@settings')->name('settings');
@@ -19,6 +40,35 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::get('/get-store-data', 'SystemController@store_data')->name('get-store-data');
         Route::post('remove_image', 'BusinessSettingsController@remove_image')->name('remove_image');
         Route::get('system-currency', 'SystemController@system_currency')->name('system_currency');
+        
+        // Country management routes
+        Route::group(['prefix' => 'country', 'as' => 'country.'], function () {
+            Route::get('/', 'CountryController@getCountries')->name('list');
+            Route::post('switch', 'CountryController@switchCountry')->name('switch');
+            Route::post('change', 'CountryController@changeCountry')->name('change');
+            Route::get('data', 'CountryController@getCountryData')->name('data');
+            Route::get('current', 'CountryController@getCurrentCountry')->name('current');
+        });
+        
+        // Test route for country functionality
+        Route::get('test-country', function() {
+            return view('admin-views.test-country');
+        })->name('test-country-page');
+        
+        Route::get('test-country-data', function() {
+            $selectedCountry = session('selectedCountry');
+            $selectedCurrency = session('selectedCurrency');
+            
+            return response()->json([
+                'selected_country' => session('selected_country'),
+                'selected_currency' => session('selected_currency'),
+                'country_object' => $selectedCountry,
+                'currency_object' => $selectedCurrency,
+                'formatted_price' => \App\CentralLogics\Helpers::format_currency_by_country(100),
+                'currency_symbol' => \App\CentralLogics\Helpers::selected_currency_symbol()
+            ]);
+        })->name('test-country');
+        
         //dashboard
         Route::get('/', 'DashboardController@dashboard')->name('dashboard');
 
@@ -43,6 +93,7 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::group(['prefix' => 'dashboard-stats', 'as' => 'dashboard-stats.'], function () {
             Route::post('order', 'DashboardController@order')->name('order');
             Route::post('zone', 'DashboardController@zone')->name('zone');
+            Route::post('country', 'DashboardController@country')->name('country');
             Route::post('user-overview', 'DashboardController@user_overview')->name('user-overview');
             Route::post('commission-overview', 'DashboardController@commission_overview')->name('commission-overview');
             Route::post('business-overview', 'DashboardController@business_overview')->name('business-overview');

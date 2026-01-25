@@ -37,6 +37,9 @@
         </div>
         <!-- End Page Header -->
 
+        <!-- Country Information Widget -->
+        @include('admin-views.dashboard.country-info')
+
         <!-- Stats -->
         <div class="card mb-3">
             <div class="card-body pt-0">

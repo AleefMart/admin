@@ -35,6 +35,145 @@ $countryCode= strtolower($country?$country->value:'auto');
 
     <script src="{{asset('public/assets/admin/vendor/hs-navbar-vertical-aside/hs-navbar-vertical-aside-mini-cache.js')}}"></script>
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/toastr.css')}}">
+    
+    <style>
+        .country-selector-btn {
+            padding: 8px 12px;
+            border-radius: 6px;
+            transition: background-color 0.2s;
+        }
+        .country-selector-btn:hover {
+            background-color: rgba(255, 255, 255, 0.1);
+        }
+        .country-menu {
+            min-width: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+            z-index: 9999 !important;
+            position: absolute !important;
+        }
+        .country-menu .dropdown-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+        }
+        .country-menu .dropdown-item img {
+            margin-right: 10px;
+            width: 20px;
+            height: 15px;
+        }
+        .country-menu .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+        .country-info-panel {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        /* Fix for dropdown positioning */
+        .hs-unfold .dropdown-menu {
+            z-index: 9999 !important;
+        }
+        /* Ensure the country selector dropdown appears above everything */
+        .topbar-text.dropdown .dropdown-menu {
+            z-index: 10000 !important;
+            position: absolute !important;
+            top: 100% !important;
+            left: 0 !important;
+            transform: none !important;
+        }
+        /* Additional fixes for dropdown visibility */
+        .navbar .dropdown-menu {
+            z-index: 10001 !important;
+        }
+        .country-menu.show {
+            display: block !important;
+            z-index: 10002 !important;
+        }
+        /* Ensure dropdown is not clipped */
+        .navbar-nav-wrap-content-right {
+            overflow: visible !important;
+        }
+        .hs-unfold {
+            position: relative !important;
+        }
+        .currency-info-bar {
+            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
+            border: 1px solid #dee2e6;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+        .currency-info-bar .card-body {
+            background: transparent;
+        }
+        .currency-info-bar h6 {
+            font-weight: 600;
+            margin-bottom: 2px;
+        }
+        .currency-info-bar small {
+            font-size: 0.8rem;
+        }
+        .currency-info-bar .font-weight-bold {
+            font-size: 1.1rem;
+        }
+    </style>
+            overflow-y: auto;
+            z-index: 9999 !important;
+            position: absolute !important;
+        }
+        .country-menu .dropdown-item {
+            display: flex;
+            align-items: center;
+            padding: 8px 16px;
+        }
+        .country-menu .dropdown-item img {
+            margin-right: 10px;
+            width: 20px;
+            height: 15px;
+        }
+        .country-menu .dropdown-item:hover {
+            background-color: #f8f9fa;
+        }
+        .country-info-panel {
+            background: #f8f9fa;
+            border-radius: 8px;
+            padding: 15px;
+            margin: 10px 0;
+        }
+        
+        /* Fix for dropdown positioning */
+        .hs-unfold .dropdown-menu {
+            z-index: 9999 !important;
+        }
+        
+        /* Ensure the country selector dropdown appears above everything */
+        .topbar-text.dropdown .dropdown-menu {
+            z-index: 10000 !important;
+            position: absolute !important;
+            top: 100% !important;
+            left: 0 !important;
+            transform: none !important;
+        }
+        
+        /* Additional fixes for dropdown visibility */
+        .navbar .dropdown-menu {
+            z-index: 10001 !important;
+        }
+        
+        .country-menu.show {
+            display: block !important;
+            z-index: 10002 !important;
+        }
+        
+        /* Ensure dropdown is not clipped */
+        .navbar-nav-wrap-content-right {
+            overflow: visible !important;
+        }
+        
+        .hs-unfold {
+            position: relative !important;
+        }
+    </style>
 </head>
 
 <body class="footer-offset">
@@ -795,6 +934,205 @@ $(document).on('keyup', 'input[type="tel"]', function () {
             token += characters.charAt(randomIndex);
         }
         $('#systemSelfToken').val(token)
+    }
+
+    // Simple onclick function for country selector
+    function openCountryDropdown(event) {
+        console.log('openCountryDropdown called!');
+        event.preventDefault();
+        event.stopPropagation();
+        
+        const dropdown = $('#countryDropdown');
+        const isVisible = dropdown.hasClass('show');
+        
+        // Hide all other dropdowns
+        $('.dropdown-menu').removeClass('show');
+        
+        if (!isVisible) {
+            console.log('Opening country dropdown...');
+            
+            // Clear dropdown and show loading
+            dropdown.empty();
+            dropdown.html('<span class="dropdown-item">Loading countries...</span>');
+            
+            // Show dropdown first
+            dropdown.addClass('show').css({
+                'display': 'block',
+                'position': 'absolute',
+                'z-index': '10002',
+                'top': '100%',
+                'left': '0'
+            });
+            
+            // Load countries
+            $.ajax({
+                url: '{{ route("admin.country.list") }}',
+                method: 'GET',
+                dataType: 'json',
+                success: function(countries) {
+                    console.log('Countries loaded for dropdown:', countries);
+                    dropdown.empty();
+                    
+                    if (countries && countries.length > 0) {
+                        // Get current selected country
+                        const currentCountry = $('#selectedCountryName').text();
+                        
+                        countries.forEach(function(country) {
+                            // Add all countries, including the currently selected one
+                            const isSelected = country.name === currentCountry || country.iso2 === currentCountry;
+                            const item = $(`
+                                <a class="dropdown-item ${isSelected ? 'active' : ''}" href="#" 
+                                   onclick="selectCountry('${country.iso2}', '${country.name}', '${country.flag_url}'); return false;"
+                                   style="display: block !important; padding: 8px 16px; color: #333; text-decoration: none; ${isSelected ? 'background-color: #f8f9fa;' : ''}">
+                                    <img src="${country.flag_url}" alt="${country.name}" 
+                                         style="width: 20px; height: 15px; margin-right: 10px;">
+                                    ${country.name} (${country.currency_code}) ${isSelected ? '✓' : ''}
+                                </a>
+                            `);
+                            dropdown.append(item);
+                        });
+                        console.log('Countries added to dropdown:', countries.length);
+                    } else {
+                        dropdown.html('<span class="dropdown-item">No countries available</span>');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Failed to load countries:', error);
+                    dropdown.html('<span class="dropdown-item text-danger">Error loading countries</span>');
+                }
+            });
+        } else {
+            console.log('Closing country dropdown...');
+            dropdown.removeClass('show').css('display', 'none');
+        }
+    }
+
+    // Function to handle country selection
+    function selectCountry(countryCode, countryName, flagUrl) {
+        console.log('selectCountry called:', countryCode, countryName, flagUrl);
+        
+        // Hide dropdown
+        $('#countryDropdown').removeClass('show').css('display', 'none');
+        
+        // Switch country
+        switchCountry(countryCode, countryName, flagUrl);
+    }
+
+    // Country Selector Functionality - Simplified since we use server-side rendering
+    $(document).ready(function() {
+        // Close dropdown when clicking outside
+        $(document).on('click', function(e) {
+            if (!$(e.target).closest('.hs-unfold').length) {
+                $('#countryDropdown').removeClass('show').css('display', 'none');
+            }
+        });
+    });
+
+    function loadCountries() {
+        console.log('Starting to load countries...'); // Debug
+        $.ajax({
+            url: '{{ route("admin.country.list") }}',
+            method: 'GET',
+            dataType: 'json',
+            success: function(countries) {
+                console.log('Countries loaded successfully:', countries); // Debug log
+                // This function is now mainly for initial load, actual dropdown loading is done inline
+            },
+            error: function(xhr, status, error) {
+                console.error('AJAX Error:', {
+                    status: status,
+                    error: error,
+                    responseText: xhr.responseText,
+                    url: '{{ route("admin.country.list") }}'
+                });
+            }
+        });
+    }
+
+    function switchCountry(countryCode, countryName, flagUrl) {
+        console.log('Switching to country:', countryCode, countryName); // Debug
+        
+        $.ajax({
+            url: '{{ route("admin.country.switch") }}',
+            method: 'POST',
+            data: {
+                country_code: countryCode,
+                _token: '{{ csrf_token() }}'
+            },
+            success: function(response) {
+                console.log('Switch response:', response); // Debug
+                if (response.success) {
+                    updateCountrySelector(countryName, flagUrl);
+                    toastr.success('Country switched to ' + countryName);
+                    
+                    console.log('Session data after switch:', {
+                        country: response.session_country,
+                        currency: response.session_currency
+                    });
+                    
+                    // Update currency information bar if it exists
+                    updateCurrencyInfoBar(response.country);
+                    
+                    // Reload page to apply country-specific data
+                    setTimeout(function() {
+                        console.log('Reloading page...');
+                        location.reload();
+                    }, 1500);
+                } else {
+                    console.error('Switch failed:', response.message);
+                    toastr.error('Failed to switch country: ' + (response.message || 'Unknown error'));
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Switch country AJAX error:', {
+                    status: status,
+                    error: error,
+                    responseText: xhr.responseText
+                });
+                toastr.error('Failed to switch country: ' + error);
+            }
+        });
+    }
+
+    function updateCountrySelector(countryName, flagUrl) {
+        $('#selectedCountryName').text(countryName);
+        $('#selectedCountryFlag').attr('src', flagUrl);
+    }
+
+    function updateCurrencyInfoBar(country) {
+        // Update currency information bar if it exists on the page
+        if ($('.currency-info-bar').length > 0) {
+            // Get currency information from the country data
+            $.ajax({
+                url: '{{ route("admin.country.data") }}',
+                method: 'GET',
+                data: { country_code: country.iso2 },
+                success: function(data) {
+                    if (data.currency) {
+                        // Update currency display elements
+                        $('.currency-info-bar').find('h6').first().html(
+                            '{{ translate("Selected Country") }}: ' + data.country.name
+                        );
+                        $('.currency-info-bar').find('small').first().html(
+                            '{{ translate("All amounts displayed in") }} <strong>' + 
+                            data.currency.currency_code + '</strong> (' + 
+                            data.currency.currency_symbol + ')'
+                        );
+                        
+                        // Update currency details
+                        $('.currency-info-bar').find('.text-primary').text(data.currency.currency_code);
+                        $('.currency-info-bar').find('.text-success').text(data.currency.currency_symbol);
+                        $('.currency-info-bar').find('.text-info').text(parseFloat(data.currency.exchange_rate).toFixed(4));
+                        
+                        // Update flag
+                        $('.currency-info-bar').find('img').first().attr('src', data.country.flag_url);
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Failed to update currency info:', error);
+                }
+            });
+        }
     }
 
 </script>

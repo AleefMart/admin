@@ -6157,4 +6157,6 @@ Smartly or Earn. ',
   'Pagination Navigation' => 'Pagination Navigation',
   'product_wish_action' => 'Product wish action',
   'purchase_refer' => 'Purchase refer',
+  'All amounts displayed in' => 'All amounts displayed in',
+  'Selected Country' => 'Selected Country',
 );

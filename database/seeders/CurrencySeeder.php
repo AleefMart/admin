@@ -17,7 +17,7 @@ class CurrencySeeder extends Seeder
     {
         $currencies = [
             // Major Fiat Currencies
-            ['currency_code' => 'USD', 'currency_symbol' => '$', 'country' => 'United States', 'exchange_rate' => 1.0000, 'is_default' => true, 'decimal_places' => 2],
+            ['currency_code' => 'USD', 'currency_symbol' => '$', 'country' => 'United States', 'exchange_rate' => 3.6700, 'decimal_places' => 2],
             ['currency_code' => 'EUR', 'currency_symbol' => '€', 'country' => 'European Union', 'exchange_rate' => 0.8500, 'decimal_places' => 2],
             ['currency_code' => 'GBP', 'currency_symbol' => '£', 'country' => 'United Kingdom', 'exchange_rate' => 0.7300, 'decimal_places' => 2],
             ['currency_code' => 'JPY', 'currency_symbol' => '¥', 'country' => 'Japan', 'exchange_rate' => 110.0000, 'decimal_places' => 0],
@@ -40,7 +40,7 @@ class CurrencySeeder extends Seeder
             ['currency_code' => 'RUB', 'currency_symbol' => '₽', 'country' => 'Russia', 'exchange_rate' => 73.5000, 'decimal_places' => 2],
             ['currency_code' => 'TRY', 'currency_symbol' => '₺', 'country' => 'Turkey', 'exchange_rate' => 8.5000, 'decimal_places' => 2],
             ['currency_code' => 'ZAR', 'currency_symbol' => 'R', 'country' => 'South Africa', 'exchange_rate' => 14.8000, 'decimal_places' => 2],
-            ['currency_code' => 'AED', 'currency_symbol' => 'د.إ', 'country' => 'UAE', 'exchange_rate' => 3.6700, 'decimal_places' => 2],
+            ['currency_code' => 'AED', 'currency_symbol' => 'د.إ', 'country' => 'UAE', 'exchange_rate' => 1.0000, 'is_default' => true, 'decimal_places' => 2],
             ['currency_code' => 'SAR', 'currency_symbol' => 'ر.س', 'country' => 'Saudi Arabia', 'exchange_rate' => 3.7500, 'decimal_places' => 2],
             ['currency_code' => 'EGP', 'currency_symbol' => 'ج.م', 'country' => 'Egypt', 'exchange_rate' => 15.7000, 'decimal_places' => 2],
             ['currency_code' => 'THB', 'currency_symbol' => '฿', 'country' => 'Thailand', 'exchange_rate' => 31.5000, 'decimal_places' => 2],

@@ -141,6 +141,34 @@
                     @endif
 
                     <li class="nav-item max-sm-m-0 ml-auto mr-lg-3">
+                        <!-- Country Selector -->
+                        <div class="hs-unfold">
+                            <div class="topbar-text dropdown disable-autohide text-capitalize d-flex">
+                                @php
+                                    $selectedCountryCode = session('selected_country', 'AE');
+                                    $selectedCountry = \App\Models\Country::where('iso2', $selectedCountryCode)->first();
+                                    if (!$selectedCountry) {
+                                        $selectedCountry = \App\Models\Country::where('is_default', true)->first();
+                                        if (!$selectedCountry) {
+                                            $selectedCountry = \App\Models\Country::where('iso2', 'AE')->first();
+                                        }
+                                    }
+                                @endphp
+                                <a class="topbar-link dropdown-toggle d-flex align-items-center title-color country-selector-btn"
+                                   href="#" onclick="openCountryDropdown(event)" id="countrySelector" aria-haspopup="true" aria-expanded="false">
+                                    <img id="selectedCountryFlag" 
+                                         src="{{ $selectedCountry ? $selectedCountry->flag_url : 'https://flagcdn.com/w20/ae.png' }}" 
+                                         alt="Flag" class="mr-2" style="width: 20px; height: 15px;">
+                                    <span id="selectedCountryName">{{ $selectedCountry ? $selectedCountry->name : 'UAE' }}</span>
+                                </a>
+                                <div class="dropdown-menu country-menu" id="countryDropdown" aria-labelledby="countrySelector">
+                                    <!-- Countries will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                    
+                    <li class="nav-item max-sm-m-0 mr-lg-3">
                         <a class="btn btn-icon rounded-circle nav-msg-icon"
                            href="{{route('admin.message.list')}}">
                             <img src="{{asset('/public/assets/admin/img/new-img/message-icon.svg')}}" alt="public/img">

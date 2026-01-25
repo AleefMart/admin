@@ -1298,6 +1298,50 @@ class Helpers
         return self::currency_symbol();
     }
 
+    /**
+     * Format currency based on selected country from session
+     */
+    public static function format_currency_by_country($value, $symbolPosition = 'left')
+    {
+        $selectedCurrency = session('selected_currency', 'AED');
+        $currency = Currency::where('currency_code', $selectedCurrency)->first();
+        
+        if (!$currency) {
+            // Fallback to default currency
+            $currency = Currency::where('is_default', true)->first();
+            if (!$currency) {
+                // Final fallback to AED
+                $currency = Currency::where('currency_code', 'AED')->first();
+            }
+        }
+        
+        if ($currency) {
+            return $currency->formatAmount($value, $symbolPosition);
+        }
+        
+        // Ultimate fallback
+        return number_format($value, 2) . ' AED';
+    }
+
+    /**
+     * Get selected country currency symbol
+     */
+    public static function selected_currency_symbol()
+    {
+        $selectedCurrency = session('selected_currency', 'AED');
+        $currency = Currency::where('currency_code', $selectedCurrency)->first();
+        
+        if ($currency) {
+            $currentLocale = app()->getLocale();
+            if ($currentLocale === 'en' && $currency->currency_symbol && preg_match('/[\x{0600}-\x{06FF}]/u', $currency->currency_symbol)) {
+                return $selectedCurrency;
+            }
+            return $currency->currency_symbol;
+        }
+        
+        return 'د.إ'; // Default to AED symbol
+    }
+
     public static function currency_symbol()
     {
         if (!config('currency_symbol') ){

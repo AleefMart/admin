@@ -35,9 +35,98 @@
                         @endforeach
                     </select>
                 </div>
+                
+                <!-- Country selector temporarily disabled for troubleshooting -->
+                <!--
+                <div class="col-sm-auto min--280">
+                    <select name="country_code" class="form-control js-select2-custom fetch_data_country_wise">
+                        <option value="all">{{ translate('All Countries') }}</option>
+                        @php
+                            try {
+                                $countries = \App\Models\Country::where('is_active', true)->orderBy('name')->get();
+                            } catch (\Exception $e) {
+                                $countries = collect();
+                            }
+                        @endphp
+                        @foreach($countries as $country)
+                            <option
+                                value="{{$country['iso2']}}" {{($params['country_code'] ?? 'all') == $country['iso2']?'selected':''}}>
+                                {{$country['name']}} ({{$country['currency_code'] ?? 'N/A'}})
+                            </option>
+                        @endforeach
+                    </select>
+                </div>
+                -->
             </div>
         </div>
         <!-- End Page Header -->
+        
+        <!-- Currency Information Bar -->
+        <div class="card mb-3 currency-info-bar">
+            <div class="card-body py-2">
+                <div class="row align-items-center">
+                    <div class="col-md-6">
+                        <div class="d-flex align-items-center">
+                            @php
+                                $selectedCountryCode = session('selected_country', 'AE');
+                                $selectedCurrency = session('selected_currency', 'AED');
+                                $selectedCountry = \App\Models\Country::where('iso2', $selectedCountryCode)->first();
+                                $currency = \App\Models\Currency::where('currency_code', $selectedCurrency)->first();
+                                
+                                if (!$selectedCountry) {
+                                    $selectedCountry = \App\Models\Country::where('is_default', true)->first();
+                                    if (!$selectedCountry) {
+                                        $selectedCountry = \App\Models\Country::where('iso2', 'AE')->first();
+                                    }
+                                }
+                                
+                                if (!$currency && $selectedCountry) {
+                                    $currency = \App\Models\Currency::where('currency_code', $selectedCountry->currency_code)->first();
+                                }
+                            @endphp
+                            
+                            <div class="mr-3">
+                                <img src="{{ $selectedCountry ? $selectedCountry->flag_url : 'https://flagcdn.com/w20/ae.png' }}" 
+                                     alt="Flag" style="width: 30px; height: 22px;" class="rounded">
+                            </div>
+                            <div>
+                                <h6 class="mb-0 text-primary">
+                                    {{ translate('Selected Country') }}: {{ $selectedCountry ? $selectedCountry->name : 'UAE' }}
+                                </h6>
+                                <small class="text-muted">
+                                    {{ translate('All amounts displayed in') }} 
+                                    <strong>{{ $currency ? $currency->currency_code : 'AED' }}</strong>
+                                    ({{ $currency ? $currency->currency_symbol : 'د.إ' }})
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-md-right">
+                        <div class="d-flex align-items-center justify-content-md-end">
+                            <div class="mr-3">
+                                <div class="text-primary font-weight-bold">
+                                    {{ $currency ? $currency->currency_code : 'AED' }}
+                                </div>
+                                <small class="text-muted">{{ translate('Currency Code') }}</small>
+                            </div>
+                            <div class="mr-3">
+                                <div class="text-success font-weight-bold">
+                                    {{ $currency ? $currency->currency_symbol : 'د.إ' }}
+                                </div>
+                                <small class="text-muted">{{ translate('Symbol') }}</small>
+                            </div>
+                            <div>
+                                <div class="text-info font-weight-bold">
+                                    {{ $currency ? number_format($currency->exchange_rate, 4) : '1.0000' }}
+                                </div>
+                                <small class="text-muted">{{ translate('Exchange Rate') }}</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
         <!-- Stats -->
         <div class="card mb-3">
             <div class="card-body pt-0">
@@ -529,6 +618,14 @@
             fetch_data_zone_wise(zone_id);
         })
 
+        // Country filtering temporarily disabled
+        /*
+        $('.fetch_data_country_wise').on('change', function (){
+            let country_code = $(this).val();
+            fetch_data_country_wise(country_code);
+        })
+        */
+
         function fetch_data_zone_wise(zone_id) {
             $.ajaxSetup({
                 headers: {
@@ -560,6 +657,41 @@
                 }
             });
         }
+
+        // Country filtering function temporarily disabled
+        /*
+        function fetch_data_country_wise(country_code) {
+            $.ajaxSetup({
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+                }
+            });
+            $.post({
+                url: '{{route('admin.dashboard-stats.country')}}',
+                data: {
+                    country_code: country_code
+                },
+                beforeSend: function () {
+                    $('#loading').show()
+                },
+                success: function (data) {
+                    insert_param('country_code', country_code);
+                    $('#order_stats').html(data.order_stats);
+                    $('#user-overview-boarde').html(data.user_overview);
+                    $('#monthly-earning-graph').html(data.monthly_graph);
+                    $('#popular-restaurants-view').html(data.popular_restaurants);
+                    $('#top-deliveryman-view').html(data.top_deliveryman);
+                    $('#top-rated-foods-view').html(data.top_rated_foods);
+                    $('#top-restaurants-view').html(data.top_restaurants);
+                    $('#top-selling-foods-view').html(data.top_selling_foods);
+                    $('#stat_zone').html(data.stat_zone);
+                },
+                complete: function () {
+                    $('#loading').hide()
+                }
+            });
+        }
+        */
         $('.user_overview_stats_update').on('change', function (){
             let type = $(this).val();
             user_overview_stats_update(type);

@@ -37,6 +37,42 @@
             </div>
         </div>
         <!-- End Page Header -->
+        
+        <!-- Currency Information Bar -->
+        <div class="card mb-3 currency-info-bar">
+            <div class="card-body py-2">
+                <div class="row align-items-center">
+                    <div class="col-md-8">
+                        <div class="d-flex align-items-center">
+                            <div class="mr-3">
+                                <img src="{{ session('selected_country_flag', 'https://flagcdn.com/w20/ae.png') }}" 
+                                     alt="Flag" style="width: 30px; height: 22px;" class="rounded">
+                            </div>
+                            <div>
+                                <h6 class="mb-0 text-primary">
+                                    Selected Country: {{ session('selected_country_name', 'UAE') }}
+                                </h6>
+                                <small class="text-muted">
+                                    All amounts displayed in <strong>{{ session('selected_currency', 'AED') }}</strong>
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4 text-md-right">
+                        <div class="d-flex align-items-center justify-content-md-end">
+                            <div class="mr-3">
+                                <div class="text-primary font-weight-bold">{{ session('selected_currency', 'AED') }}</div>
+                                <small class="text-muted">Currency</small>
+                            </div>
+                            <div>
+                                <div class="text-success font-weight-bold">{{ session('selected_currency_symbol', 'د.إ') }}</div>
+                                <small class="text-muted">Symbol</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
 
         <!-- Stats -->
         <div class="card mb-3">

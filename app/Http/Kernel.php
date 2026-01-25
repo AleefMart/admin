@@ -78,6 +78,7 @@ class Kernel extends HttpKernel
         'current-module' => \App\Http\Middleware\CurrentModule::class,
         'apiGuestCheck' => \App\Http\Middleware\APIGuestMiddleware::class,
         'subscription' => \App\Http\Middleware\Subscription::class,
+        'country-currency' => \App\Http\Middleware\SetCountryCurrency::class,
         'track-affiliate' => \App\Http\Middleware\TrackAffiliateLink::class,
 
     ];
