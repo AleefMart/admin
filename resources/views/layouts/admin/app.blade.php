@@ -117,63 +117,6 @@ $countryCode= strtolower($country?$country->value:'auto');
             font-size: 1.1rem;
         }
     </style>
-            overflow-y: auto;
-            z-index: 9999 !important;
-            position: absolute !important;
-        }
-        .country-menu .dropdown-item {
-            display: flex;
-            align-items: center;
-            padding: 8px 16px;
-        }
-        .country-menu .dropdown-item img {
-            margin-right: 10px;
-            width: 20px;
-            height: 15px;
-        }
-        .country-menu .dropdown-item:hover {
-            background-color: #f8f9fa;
-        }
-        .country-info-panel {
-            background: #f8f9fa;
-            border-radius: 8px;
-            padding: 15px;
-            margin: 10px 0;
-        }
-        
-        /* Fix for dropdown positioning */
-        .hs-unfold .dropdown-menu {
-            z-index: 9999 !important;
-        }
-        
-        /* Ensure the country selector dropdown appears above everything */
-        .topbar-text.dropdown .dropdown-menu {
-            z-index: 10000 !important;
-            position: absolute !important;
-            top: 100% !important;
-            left: 0 !important;
-            transform: none !important;
-        }
-        
-        /* Additional fixes for dropdown visibility */
-        .navbar .dropdown-menu {
-            z-index: 10001 !important;
-        }
-        
-        .country-menu.show {
-            display: block !important;
-            z-index: 10002 !important;
-        }
-        
-        /* Ensure dropdown is not clipped */
-        .navbar-nav-wrap-content-right {
-            overflow: visible !important;
-        }
-        
-        .hs-unfold {
-            position: relative !important;
-        }
-    </style>
 </head>
 
 <body class="footer-offset">
@@ -976,6 +919,20 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                     if (countries && countries.length > 0) {
                         // Get current selected country
                         const currentCountry = $('#selectedCountryName').text();
+                        const allLabel = 'All Countries';
+                        const allFlagUrl = '{{ asset('public/assets/admin/img/all.png') }}';
+                        const isAllSelected = currentCountry === allLabel;
+
+                        const allItem = $(`
+                                <a class="dropdown-item ${isAllSelected ? 'active' : ''}" href="#"
+                                   onclick="selectCountry('all', '${allLabel}', '${allFlagUrl}'); return false;"
+                                   style="display: block !important; padding: 8px 16px; color: #333; text-decoration: none; ${isAllSelected ? 'background-color: #f8f9fa;' : ''}">
+                                    <img src="${allFlagUrl}" alt="${allLabel}"
+                                         style="width: 20px; height: 15px; margin-right: 10px;">
+                                    ${allLabel} ${isAllSelected ? '✓' : ''}
+                                </a>
+                            `);
+                        dropdown.append(allItem);
                         
                         countries.forEach(function(country) {
                             // Add all countries, including the currently selected one
@@ -1051,9 +1008,12 @@ $(document).on('keyup', 'input[type="tel"]', function () {
 
     function switchCountry(countryCode, countryName, flagUrl) {
         console.log('Switching to country:', countryCode, countryName); // Debug
-        
+        const targetUrl = countryCode === 'all'
+            ? '{{ route("admin.country.change") }}'
+            : '{{ route("admin.country.switch") }}';
+
         $.ajax({
-            url: '{{ route("admin.country.switch") }}',
+            url: targetUrl,
             method: 'POST',
             data: {
                 country_code: countryCode,
@@ -1064,14 +1024,15 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                 if (response.success) {
                     updateCountrySelector(countryName, flagUrl);
                     toastr.success('Country switched to ' + countryName);
-                    
-                    console.log('Session data after switch:', {
-                        country: response.session_country,
-                        currency: response.session_currency
-                    });
-                    
-                    // Update currency information bar if it exists
-                    updateCurrencyInfoBar(response.country);
+
+                    if (countryCode !== 'all') {
+                        console.log('Session data after switch:', {
+                            country: response.session_country,
+                            currency: response.session_currency
+                        });
+                        // Update currency information bar if it exists
+                        updateCurrencyInfoBar(response.country);
+                    }
                     
                     // Reload page to apply country-specific data
                     setTimeout(function() {

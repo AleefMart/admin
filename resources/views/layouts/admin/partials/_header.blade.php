@@ -146,20 +146,24 @@
                             <div class="topbar-text dropdown disable-autohide text-capitalize d-flex">
                                 @php
                                     $selectedCountryCode = session('selected_country', 'AE');
-                                    $selectedCountry = \App\Models\Country::where('iso2', $selectedCountryCode)->first();
-                                    if (!$selectedCountry) {
-                                        $selectedCountry = \App\Models\Country::where('is_default', true)->first();
+                                    if ($selectedCountryCode === 'all') {
+                                        $selectedCountry = null;
+                                    } else {
+                                        $selectedCountry = \App\Models\Country::where('iso2', $selectedCountryCode)->first();
                                         if (!$selectedCountry) {
-                                            $selectedCountry = \App\Models\Country::where('iso2', 'AE')->first();
+                                            $selectedCountry = \App\Models\Country::where('is_default', true)->first();
+                                            if (!$selectedCountry) {
+                                                $selectedCountry = \App\Models\Country::where('iso2', 'AE')->first();
+                                            }
                                         }
                                     }
                                 @endphp
                                 <a class="topbar-link dropdown-toggle d-flex align-items-center title-color country-selector-btn"
                                    href="#" onclick="openCountryDropdown(event)" id="countrySelector" aria-haspopup="true" aria-expanded="false">
                                     <img id="selectedCountryFlag" 
-                                         src="{{ $selectedCountry ? $selectedCountry->flag_url : 'https://flagcdn.com/w20/ae.png' }}" 
+                                         src="{{ $selectedCountry ? $selectedCountry->flag_url : asset('public/assets/admin/img/all.png') }}" 
                                          alt="Flag" class="mr-2" style="width: 20px; height: 15px;">
-                                    <span id="selectedCountryName">{{ $selectedCountry ? $selectedCountry->name : 'UAE' }}</span>
+                                    <span id="selectedCountryName">{{ $selectedCountry ? $selectedCountry->name : 'All Countries' }}</span>
                                 </a>
                                 <div class="dropdown-menu country-menu" id="countryDropdown" aria-labelledby="countrySelector">
                                     <!-- Countries will be loaded here -->

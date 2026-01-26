@@ -7,6 +7,11 @@
 @endpush
 
 @section('content')
+@php
+    $currencyCode = $currencyCode ?? null;
+    $currencySymbol = $currencySymbol ?? \App\CentralLogics\Helpers::currency_symbol();
+    $formatCurrency = fn($value) => \App\CentralLogics\Helpers::format_currency($value, $currencyCode);
+@endphp
 
 <div class="content container-fluid">
 
@@ -111,7 +116,7 @@
             <div class="center-chart-header">
                 <h4 class="title">{{ translate('Total Orders') }}</h4>
                 <h5 class="subtitle">{{ translate('Average Order Value :') }}
-                    {{ $total_delivered > 0 ? \App\CentralLogics\Helpers::number_format_short($total_order_amount/ $total_delivered) : 0 }}
+                    {{ $total_delivered > 0 ? $formatCurrency($total_order_amount / $total_delivered) : $formatCurrency(0) }}
                     <span class="input-label-secondary text--title" data-toggle="tooltip"
                     data-placement="right"
                     data-original-title="{{ translate('Average Value of completed orders.') }}">
@@ -145,7 +150,7 @@
                     "fontColor": "#97a4af",
                     "fontFamily": "Open Sans, sans-serif",
                     "padding": 5,
-                    "postfix": " {{ \App\CentralLogics\Helpers::currency_symbol() }}"
+                    "postfix": " {{ $currencySymbol }}"
                   }
                 }],
                 "xAxes": [{
@@ -191,7 +196,7 @@
                         <div id="dognut-pie"></div>
                         <!-- Total Orders -->
                         <div class="total--orders">
-                            <h3>{{ \App\CentralLogics\Helpers::number_format_short($total_order_amount) }}
+                            <h3>{{ $formatCurrency($total_order_amount) }}
                             </h3>
                             {{-- <span>{{ translate('messages.orders') }}</span> --}}
                         </div>
@@ -200,15 +205,15 @@
                     <div class="apex-legends">
                         <div class="before-bg-107980">
                             <span>{{ translate('Cash Payments') }}
-                                ({{ count($order_payment_methods)>0?\App\CentralLogics\Helpers::number_format_short(isset($order_payment_methods[0])?$order_payment_methods[0]->total_order_amount:0):0 }})</span>
+                                ({{ count($order_payment_methods)>0?$formatCurrency(isset($order_payment_methods[0])?$order_payment_methods[0]->total_order_amount:0):$formatCurrency(0) }})</span>
                         </div>
                         <div class="before-bg-56B98F">
                             <span>{{ translate('Digital Payments') }} (
-                                {{ count($order_payment_methods)>0?\App\CentralLogics\Helpers::number_format_short(isset($order_payment_methods[1])?$order_payment_methods[1]->total_order_amount:0):0 }})</span>
+                                {{ count($order_payment_methods)>0?$formatCurrency(isset($order_payment_methods[1])?$order_payment_methods[1]->total_order_amount:0):$formatCurrency(0) }})</span>
                         </div>
                         <div class="before-bg-E5F5F1">
                             <span>{{ translate('messages.Wallet') }}
-                                ({{ count($order_payment_methods)>0?\App\CentralLogics\Helpers::number_format_short(isset($order_payment_methods[2])?$order_payment_methods[2]->total_order_amount:0):0 }})</span>
+                                ({{ count($order_payment_methods)>0?$formatCurrency(isset($order_payment_methods[2])?$order_payment_methods[2]->total_order_amount:0):$formatCurrency(0) }})</span>
                         </div>
                     </div>
                 </div>
@@ -297,7 +302,7 @@
                                 {{ $delivered }}
                             </td>
                             <td class="text-center white-space-nowrap">
-                                {{\App\CentralLogics\Helpers::number_format_short($store->orders->where('order_status','delivered')->sum('order_amount'))}}
+                                {{ $formatCurrency($store->orders->where('order_status','delivered')->sum('order_amount')) }}
                             </td>
                             <td class="text-center white-space-nowrap">
                                 {{ ($store->orders->count() > 0 && $delivered > 0)? number_format((100*$delivered)/$store->orders->count(), config('round_up_to_digit')): 0 }}%

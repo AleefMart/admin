@@ -770,6 +770,7 @@ class VendorController extends Controller
 
     public function get_stores(Request $request){
         $zone_ids = isset($request->zone_ids)?(count($request->zone_ids)>0?$request->zone_ids:[]):0;
+        $countryCode = $request->country_code ?? session('selected_country', 'all');
         $data = Store::
         // withOutGlobalScopes()
         // ->
@@ -777,6 +778,9 @@ class VendorController extends Controller
         // ->
         when($zone_ids, function($query) use($zone_ids){
             $query->whereIn('stores.zone_id', [$zone_ids]);
+        })
+        ->when($countryCode && $countryCode !== 'all', function($query) use($countryCode){
+            $query->where('stores.country_code', $countryCode);
         })
         ->when($request->module_id, function($query)use($request){
             $query->where('module_id', $request->module_id);
