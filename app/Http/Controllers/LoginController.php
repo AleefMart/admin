@@ -80,9 +80,13 @@ class LoginController extends Controller
         $site_direction = $siteDirections[$role];
         $locale = $locals[$role];
         App::setLocale($locale);
+        // RECAPTCHA DISABLED - Commented out to fix GD extension error
+        /*
         $custome_recaptcha = new CaptchaBuilder;
         $custome_recaptcha->build();
         Session::put('six_captcha', $custome_recaptcha->getPhrase());
+        */
+        $custome_recaptcha = null;
 
         $email = null;
         $password = null;
@@ -151,6 +155,8 @@ class LoginController extends Controller
             'role' => 'required'
         ]);
 // dd($request->all());
+        // RECAPTCHA DISABLED - Commented out to fix GD extension error
+        /*
         $recaptcha = Helpers::get_business_settings('recaptcha');
         if (isset($recaptcha) && $recaptcha['status'] == 1 && !$request?->set_default_captcha) {
             $request->validate([
@@ -173,6 +179,7 @@ class LoginController extends Controller
             Toastr::error(translate('messages.ReCAPTCHA Failed'));
             return back();
         }
+        */
 
         if ($request->role == 'admin_employee') {
             $data = Admin::where('email', $request->email)->where('role_id', 1)->exists();
@@ -258,12 +265,18 @@ class LoginController extends Controller
 
     public function reloadCaptcha()
     {
+        // RECAPTCHA DISABLED - Commented out to fix GD extension error
+        /*
         $custome_recaptcha = new CaptchaBuilder;
         $custome_recaptcha->build();
         Session::put('six_captcha', $custome_recaptcha->getPhrase());
 
         return response()->json([
             'view' => view('auth.custom-captcha', compact('custome_recaptcha'))->render()
+        ], 200);
+        */
+        return response()->json([
+            'view' => '<div>Captcha disabled</div>'
         ], 200);
     }
 

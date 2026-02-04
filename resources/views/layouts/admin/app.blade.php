@@ -16,26 +16,26 @@ $countryCode= strtolower($country?$country->value:'auto');
     <link rel="shortcut icon" href="">
     <link rel="icon" type="image/x-icon" href="{{\App\CentralLogics\Helpers::get_full_url('business', $logo?->value?? '', $logo?->storage[0]?->value ?? 'public','favicon')}}">
     <!-- Font -->
-    <link href="{{asset('public/assets/admin/css/fonts.css')}}" rel="stylesheet">
+    <link href="{{asset('assets/admin/css/fonts.css')}}" rel="stylesheet">
     <!-- CSS Implementing Plugins -->
-    <link rel="stylesheet" href="{{asset('public/assets/admin/css/vendor.min.css')}}">
-    <link rel="stylesheet" href="{{asset('public/assets/admin/vendor/icon-set/style.css')}}">
-    <link rel="stylesheet" href="{{asset('public/assets/admin/css/custom.css')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/css/vendor.min.css')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/vendor/icon-set/style.css')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/css/custom.css')}}">
     <!-- CSS Front Template -->
-    <link rel="stylesheet" href="{{asset('public/assets/admin/css/owl.min.css')}}">
-    <link rel="stylesheet" href="{{asset('public/assets/admin/css/bootstrap.min.css')}}">
-    <link rel="stylesheet" href="{{asset('public/assets/admin/css/theme.minc619.css?v=1.0')}}">
-    <link rel="stylesheet" href="{{asset('public/assets/admin/css/bootstrap-tour-standalone.min.css')}}">
-    <link rel="stylesheet" href="{{asset('public/assets/admin/css/emogi-area.css')}}">
-    <link rel="stylesheet" href="{{asset('public/assets/admin/css/style.css')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/css/owl.min.css')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/css/bootstrap.min.css')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/css/theme.minc619.css?v=1.0')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/css/bootstrap-tour-standalone.min.css')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/css/emogi-area.css')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/css/style.css')}}">
 
-    <link rel="stylesheet" href="{{asset('public/assets/admin/intltelinput/css/intlTelInput.css')}}">
+    <link rel="stylesheet" href="{{asset('assets/admin/intltelinput/css/intlTelInput.css')}}">
 
     @stack('css_or_js')
 
     <script src="{{asset('public/assets/admin/vendor/hs-navbar-vertical-aside/hs-navbar-vertical-aside-mini-cache.js')}}"></script>
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/toastr.css')}}">
-    
+
     <style>
         .country-selector-btn {
             padding: 8px 12px;
@@ -322,22 +322,22 @@ $countryCode= strtolower($country?$country->value:'auto');
 <!-- ========== END MAIN CONTENT ========== -->
 
 <!-- ========== END SECONDARY CONTENTS ========== -->
-<script src="{{asset('public/assets/admin')}}/js/custom.js"></script>
-<script src="{{asset('public/assets/admin')}}/js/firebase.min.js"></script>
+<script src="{{asset('assets/admin')}}/js/custom.js"></script>
+<script src="{{asset('assets/admin')}}/js/firebase.min.js"></script>
 <!-- JS Implementing Plugins -->
 
 @stack('script')
 <!-- JS Front -->
 
-<script src="{{asset('public/assets/admin')}}/js/vendor.min.js"></script>
-<script src="{{asset('public/assets/admin')}}/js/theme.min.js"></script>
-<script src="{{asset('public/assets/admin')}}/js/sweet_alert.js"></script>
-<script src="{{asset('public/assets/admin')}}/js/bootstrap-tour-standalone.min.js"></script>
-<script src="{{asset('public/assets/admin/js/owl.min.js')}}"></script>
-<script src="{{asset('public/assets/admin')}}/js/font-awesome.min.js"></script>
-<script src="{{asset('public/assets/admin')}}/js/emogi-area.js"></script>
-<script src="{{asset('public/assets/admin')}}/js/toastr.js"></script>
-<script src="{{asset('public/assets/admin/js/app-blade/admin.js')}}"></script>
+<script src="{{asset('assets/admin')}}/js/vendor.min.js"></script>
+<script src="{{asset('assets/admin')}}/js/theme.min.js"></script>
+<script src="{{asset('assets/admin')}}/js/sweet_alert.js"></script>
+<script src="{{asset('assets/admin')}}/js/bootstrap-tour-standalone.min.js"></script>
+<script src="{{asset('assets/admin/js/owl.min.js')}}"></script>
+<script src="{{asset('assets/admin')}}/js/font-awesome.min.js"></script>
+<script src="{{asset('assets/admin')}}/js/emogi-area.js"></script>
+<script src="{{asset('assets/admin')}}/js/toastr.js"></script>
+<script src="{{asset('assets/admin/js/app-blade/admin.js')}}"></script>
 
 
 {!! Toastr::message() !!}
@@ -360,9 +360,9 @@ $countryCode= strtolower($country?$country->value:'auto');
     let baseUrl = '{{ url('/') }}';
 </script>
 
-<script src="{{asset('public/assets/admin/js/view-pages/common.js')}}"></script>
+<script src="{{asset('assets/admin/js/view-pages/common.js')}}"></script>
 <audio id="myAudio">
-    <source src="{{asset('public/assets/admin/sound/notification.mp3')}}" type="audio/mpeg">
+    <source src="{{asset('assets/admin/sound/notification.mp3')}}" type="audio/mpeg">
 </audio>
 <script>
     var audio = document.getElementById("myAudio");
@@ -805,7 +805,7 @@ $countryCode= strtolower($country?$country->value:'auto');
             })
         }
 </script>
-        <script src="{{asset('public/assets/admin/intltelinput/js/intlTelInput.min.js')}}"></script>
+        <script src="{{asset('assets/admin/intltelinput/js/intlTelInput.min.js')}}"></script>
 
         <script>
 
@@ -828,7 +828,7 @@ $countryCode= strtolower($country?$country->value:'auto');
     inputs.forEach(input => {
         window.intlTelInput(input, {
             initialCountry: "{{$countryCode}}",
-            utilsScript: "{{ asset('public/assets/admin/intltelinput/js/utils.js') }}",
+            utilsScript: "{{ asset('assets/admin/intltelinput/js/utils.js') }}",
             autoInsertDialCode: true,
             nationalMode: false,
             formatOnDisplay: false,
@@ -884,20 +884,20 @@ $(document).on('keyup', 'input[type="tel"]', function () {
         console.log('openCountryDropdown called!');
         event.preventDefault();
         event.stopPropagation();
-        
+
         const dropdown = $('#countryDropdown');
         const isVisible = dropdown.hasClass('show');
-        
+
         // Hide all other dropdowns
         $('.dropdown-menu').removeClass('show');
-        
+
         if (!isVisible) {
             console.log('Opening country dropdown...');
-            
+
             // Clear dropdown and show loading
             dropdown.empty();
             dropdown.html('<span class="dropdown-item">Loading countries...</span>');
-            
+
             // Show dropdown first
             dropdown.addClass('show').css({
                 'display': 'block',
@@ -906,7 +906,7 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                 'top': '100%',
                 'left': '0'
             });
-            
+
             // Load countries
             $.ajax({
                 url: '{{ route("admin.country.list") }}',
@@ -915,7 +915,7 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                 success: function(countries) {
                     console.log('Countries loaded for dropdown:', countries);
                     dropdown.empty();
-                    
+
                     if (countries && countries.length > 0) {
                         // Get current selected country
                         const currentCountry = $('#selectedCountryName').text();
@@ -933,15 +933,15 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                                 </a>
                             `);
                         dropdown.append(allItem);
-                        
+
                         countries.forEach(function(country) {
                             // Add all countries, including the currently selected one
                             const isSelected = country.name === currentCountry || country.iso2 === currentCountry;
                             const item = $(`
-                                <a class="dropdown-item ${isSelected ? 'active' : ''}" href="#" 
+                                <a class="dropdown-item ${isSelected ? 'active' : ''}" href="#"
                                    onclick="selectCountry('${country.iso2}', '${country.name}', '${country.flag_url}'); return false;"
                                    style="display: block !important; padding: 8px 16px; color: #333; text-decoration: none; ${isSelected ? 'background-color: #f8f9fa;' : ''}">
-                                    <img src="${country.flag_url}" alt="${country.name}" 
+                                    <img src="${country.flag_url}" alt="${country.name}"
                                          style="width: 20px; height: 15px; margin-right: 10px;">
                                     ${country.name} (${country.currency_code}) ${isSelected ? '✓' : ''}
                                 </a>
@@ -967,10 +967,10 @@ $(document).on('keyup', 'input[type="tel"]', function () {
     // Function to handle country selection
     function selectCountry(countryCode, countryName, flagUrl) {
         console.log('selectCountry called:', countryCode, countryName, flagUrl);
-        
+
         // Hide dropdown
         $('#countryDropdown').removeClass('show').css('display', 'none');
-        
+
         // Switch country
         switchCountry(countryCode, countryName, flagUrl);
     }
@@ -1033,7 +1033,7 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                         // Update currency information bar if it exists
                         updateCurrencyInfoBar(response.country);
                     }
-                    
+
                     // Reload page to apply country-specific data
                     setTimeout(function() {
                         console.log('Reloading page...');
@@ -1075,16 +1075,16 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                             '{{ translate("Selected Country") }}: ' + data.country.name
                         );
                         $('.currency-info-bar').find('small').first().html(
-                            '{{ translate("All amounts displayed in") }} <strong>' + 
-                            data.currency.currency_code + '</strong> (' + 
+                            '{{ translate("All amounts displayed in") }} <strong>' +
+                            data.currency.currency_code + '</strong> (' +
                             data.currency.currency_symbol + ')'
                         );
-                        
+
                         // Update currency details
                         $('.currency-info-bar').find('.text-primary').text(data.currency.currency_code);
                         $('.currency-info-bar').find('.text-success').text(data.currency.currency_symbol);
                         $('.currency-info-bar').find('.text-info').text(parseFloat(data.currency.exchange_rate).toFixed(4));
-                        
+
                         // Update flag
                         $('.currency-info-bar').find('img').first().attr('src', data.country.flag_url);
                     }
@@ -1099,7 +1099,7 @@ $(document).on('keyup', 'input[type="tel"]', function () {
 </script>
 
 <script>
-    if (/MSIE \d|Trident.*rv:/.test(navigator.userAgent)) document.write('<script src="{{asset('public/assets/admin')}}/vendor/babel-polyfill/polyfill.min.js"><\/script>');
+    if (/MSIE \d|Trident.*rv:/.test(navigator.userAgent)) document.write('<script src="{{asset('assets/admin')}}/vendor/babel-polyfill/polyfill.min.js"><\/script>');
 </script>
 </body>
 </html>
