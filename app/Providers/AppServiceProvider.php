@@ -38,11 +38,35 @@ class AppServiceProvider extends ServiceProvider
             {
                 view()->share($key, $value);
             }
+            
+            // Register custom Blade directives for currency conversion
+            $this->registerCurrencyBladeDirectives();
         }
         catch(\Exception $e)
         {
 
         }
 
+    }
+    
+    /**
+     * Register custom Blade directives for currency conversion
+     */
+    protected function registerCurrencyBladeDirectives()
+    {
+        // @currency(100, 'AED') - Convert and display amount
+        \Blade::directive('currency', function ($expression) {
+            return "<?php echo \App\Services\CurrencyConversionService::displayAmount({$expression}); ?>";
+        });
+        
+        // @convertAmount(100, 'AED', 'BDT') - Convert amount between currencies
+        \Blade::directive('convertAmount', function ($expression) {
+            return "<?php echo \App\Services\CurrencyConversionService::convert({$expression}); ?>";
+        });
+        
+        // @conversionRate('AED', 'BDT') - Show conversion rate
+        \Blade::directive('conversionRate', function ($expression) {
+            return "<?php echo \App\Services\CurrencyConversionService::getConversionRateDisplay({$expression}); ?>";
+        });
     }
 }

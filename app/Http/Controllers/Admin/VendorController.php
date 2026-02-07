@@ -596,6 +596,10 @@ class VendorController extends Controller
         $stores = Store::with('vendor','module')->whereHas('vendor', function($query){
             return $query->where('status', 1);
         })
+        // Apply country filter
+        ->when(\App\Services\CountryFilterService::isFilterActive(), function($query){
+            return \App\Services\CountryFilterService::filterStores($query);
+        })
         ->when(is_numeric($zone_id), function($query)use($zone_id){
                 return $query->where('zone_id', $zone_id);
         })

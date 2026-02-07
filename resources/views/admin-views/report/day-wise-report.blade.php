@@ -8,7 +8,29 @@
 @section('content')
     @php
         $currencyCode = $currencyCode ?? null;
-        $formatCurrency = fn($value) => \App\CentralLogics\Helpers::format_currency($value, $currencyCode);
+        $selectedCurrency = session('selected_currency', 'AED');
+        $selectedCountry = session('selected_country', 'all');
+        
+        // Create a conversion-aware formatter
+        $formatCurrency = function($value, $originalCurrency = null) use ($selectedCurrency) {
+            // If no original currency provided, use the selected currency
+            $fromCurrency = $originalCurrency ?: $selectedCurrency;
+            
+            // If currencies are the same, no conversion needed
+            if ($fromCurrency === $selectedCurrency) {
+                return \App\CentralLogics\Helpers::format_currency($value, $selectedCurrency);
+            }
+            
+            // Convert the amount
+            try {
+                $conversionService = app(\App\Services\CurrencyConversionService::class);
+                $convertedAmount = $conversionService->convert($value, $fromCurrency, $selectedCurrency);
+                return \App\CentralLogics\Helpers::format_currency($convertedAmount, $selectedCurrency);
+            } catch (\Exception $e) {
+                // If conversion fails, just format with selected currency
+                return \App\CentralLogics\Helpers::format_currency($value, $selectedCurrency);
+            }
+        };
     @endphp
     <div class="content container-fluid">
         <!-- Page Header -->
@@ -22,7 +44,12 @@
                     @if (isset($filter) && $filter != 'all_time')
                     <span class="mb-0 h6 badge badge-soft-success ml-2"
                         id="itemCount">( {{ session('from_date') }} - {{ session('to_date') }} )</span>
-                        @endif
+                    @endif
+                    @if ($selectedCountry !== 'all')
+                        <span class="mb-0 h6 badge badge-soft-info ml-2">
+                            {{ translate('Viewing in') }}: {{ $selectedCurrency }}
+                        </span>
+                    @endif
                 </span>
             </h1>
         </div>
@@ -446,6 +473,15 @@
                         </thead>
                         <tbody id="set-rows">
                             @foreach ($order_transactions as $k => $ot)
+                                @php
+                                    // Get the original currency from the order's store
+                                    $originalCurrency = $ot->order?->store?->currency_code ?? $currencyCode ?? $selectedCurrency;
+                                    
+                                    // Create a formatter for this specific order
+                                    $formatOrderCurrency = function($value) use ($formatCurrency, $originalCurrency) {
+                                        return $formatCurrency($value, $originalCurrency);
+                                    };
+                                @endphp
                                 <tr scope="row">
                                     <td>{{ $k + $order_transactions->firstItem() }}</td>
                                     @if ($ot->order?->order_type == 'parcel')
@@ -475,40 +511,40 @@
                                         @endif
                                     </td>
                                     {{-- total_item_amount --}}
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->order['order_amount'] - $ot->additional_charge - $ot->order['dm_tips']-$ot->order['delivery_charge']  - $ot['tax'] - $ot->order['extra_packaging_amount'] + $ot->order['coupon_discount_amount'] + $ot->order['store_discount_amount'] + $ot->order['ref_bonus_amount']  +$ot->order['flash_admin_discount_amount'] +$ot->order['flash_store_discount_amount']) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->order['order_amount'] - $ot->additional_charge - $ot->order['dm_tips']-$ot->order['delivery_charge']  - $ot['tax'] - $ot->order['extra_packaging_amount'] + $ot->order['coupon_discount_amount'] + $ot->order['store_discount_amount'] + $ot->order['ref_bonus_amount']  +$ot->order['flash_admin_discount_amount'] +$ot->order['flash_store_discount_amount']) }}</td>
 
                                     {{-- item_discount --}}
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->order->details()->sum(DB::raw('discount_on_item * quantity')) + $ot->order['flash_admin_discount_amount'] +$ot->order['flash_store_discount_amount']) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->order->details()->sum(DB::raw('discount_on_item * quantity')) + $ot->order['flash_admin_discount_amount'] +$ot->order['flash_store_discount_amount']) }}</td>
 
                                     {{-- coupon_discount --}}
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->order['coupon_discount_amount']) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->order['coupon_discount_amount']) }}</td>
                                     {{-- referral_discount --}}
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->order['ref_bonus_amount']) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->order['ref_bonus_amount']) }}</td>
                                     {{-- discounted_amount --}}
-                                    <td class="white-space-nowrap">  {{ $formatCurrency($ot->order['coupon_discount_amount'] + $ot->order['store_discount_amount']+$ot->order['flash_store_discount_amount']+$ot->order['flash_admin_discount_amount'] +$ot->order['ref_bonus_amount']) }}</td>
+                                    <td class="white-space-nowrap">  {{ $formatOrderCurrency($ot->order['coupon_discount_amount'] + $ot->order['store_discount_amount']+$ot->order['flash_store_discount_amount']+$ot->order['flash_admin_discount_amount'] +$ot->order['ref_bonus_amount']) }}</td>
 
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->tax) }}</td>
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->delivery_charge) }}</td>
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->order_amount) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->tax) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->delivery_charge) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->order_amount) }}</td>
 
                                     {{-- admin_discount --}}
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->admin_expense) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->admin_expense) }}</td>
 
                                     {{-- store_discount --}}
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->discount_amount_by_store+$ot->order['flash_store_discount_amount']) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->discount_amount_by_store+$ot->order['flash_store_discount_amount']) }}</td>
 
                                     {{-- admin_commission --}}
-                                    <td class="white-space-nowrap">{{ $formatCurrency(($ot->admin_commission + $ot->admin_expense) - $ot->delivery_fee_comission -$ot->additional_charge - $ot->order['flash_admin_discount_amount'] ) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency(($ot->admin_commission + $ot->admin_expense) - $ot->delivery_fee_comission -$ot->additional_charge - $ot->order['flash_admin_discount_amount'] ) }}</td>
 
 
-                                    <td class="white-space-nowrap">{{ $formatCurrency(($ot->additional_charge)) }}</td>
-                                    <td class="white-space-nowrap">{{ $formatCurrency(($ot->extra_packaging_amount)) }}</td>
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->delivery_fee_comission) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency(($ot->additional_charge)) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency(($ot->extra_packaging_amount)) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->delivery_fee_comission) }}</td>
                                     {{-- admin_net_income --}}
-                                    <td class="white-space-nowrap">{{ $formatCurrency(($ot->admin_commission - $ot->order['flash_admin_discount_amount'])) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency(($ot->admin_commission - $ot->order['flash_admin_discount_amount'])) }}</td>
 
                                     {{-- store_net_income --}}
-                                    <td class="white-space-nowrap">{{ $formatCurrency($ot->store_amount - $ot->tax) }}</td>
+                                    <td class="white-space-nowrap">{{ $formatOrderCurrency($ot->store_amount - $ot->tax) }}</td>
                                     @if ($ot->received_by == 'admin')
                                         <td class="text-capitalize white-space-nowrap">{{ translate('messages.admin') }}</td>
                                     @elseif ($ot->received_by == 'deliveryman')

@@ -1124,25 +1124,44 @@ class Helpers
     }
 
     /**
-     * Format currency based on store location
+     * Format currency based on store location WITH CONVERSION
+     * If viewing from different country, shows converted amount
+     * Example: Store in UAE (AED) viewed from Bangladesh shows: "9,435 BDT (≈ 111 AED)"
      */
     public static function format_currency_by_store($value, $store = null, $currencyCode = null, $symbolPosition = null)
     {
-        // If store is provided and has a currency preference, use it
+        // Determine store's original currency
+        $storeCurrency = null;
+        
         if ($store && $store->currency_code) {
-            return self::format_currency($value, $store->currency_code, $symbolPosition);
-        }
-        
-        // If store is provided and has country code, determine currency from country
-        if ($store && $store->country_code) {
+            $storeCurrency = $store->currency_code;
+        } elseif ($store && $store->country_code) {
             $storeCurrency = self::getCurrencyByCountryCode($store->country_code);
-            if ($storeCurrency) {
-                return self::format_currency($value, $storeCurrency, $symbolPosition);
-            }
+        } elseif ($currencyCode) {
+            $storeCurrency = $currencyCode;
         }
         
-        // Fallback to provided currency code or default
-        return self::format_currency($value, $currencyCode, $symbolPosition);
+        // If no store currency found, use default formatting
+        if (!$storeCurrency) {
+            return self::format_currency($value, $currencyCode, $symbolPosition);
+        }
+        
+        // Use currency conversion service to display with conversion
+        return \App\Services\CurrencyConversionService::displayAmount($value, $storeCurrency, true);
+    }
+    
+    /**
+     * Format currency with conversion (simple version)
+     * Converts from original currency to selected country's currency
+     * 
+     * @param float $value Amount to format
+     * @param string $originalCurrency Original currency code (e.g., 'AED')
+     * @param bool $showBoth Show both converted and original
+     * @return string Formatted amount with conversion
+     */
+    public static function format_currency_with_conversion($value, $originalCurrency, $showBoth = true)
+    {
+        return \App\Services\CurrencyConversionService::displayAmount($value, $originalCurrency, $showBoth);
     }
 
     /**

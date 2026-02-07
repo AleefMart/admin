@@ -6159,4 +6159,7 @@ Smartly or Earn. ',
   'purchase_refer' => 'Purchase refer',
   'All amounts displayed in' => 'All amounts displayed in',
   'Selected Country' => 'Selected Country',
+  'Viewing in' => 'Viewing in',
+  'All amounts shown in' => 'All amounts shown in',
+  'Amounts are automatically converted from store currency' => 'Amounts are automatically converted from store currency',
 );

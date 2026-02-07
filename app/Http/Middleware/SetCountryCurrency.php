@@ -18,52 +18,69 @@ class SetCountryCurrency
      */
     public function handle(Request $request, Closure $next): Response
     {
-        // Get selected country from session or default to UAE
-        $selectedCountryCode = Session::get('selected_country', 'AE');
+        // Get selected country from session - default to 'all' to show all countries
+        $selectedCountryCode = Session::get('selected_country');
+        
+        // If no country is selected, set default to 'all' (show all countries)
+        if (!$selectedCountryCode) {
+            $selectedCountryCode = 'all';
+            Session::put('selected_country', 'all');
+        }
         
         \Log::debug('SetCountryCurrency middleware - Start', [
             'session_country' => $selectedCountryCode,
             'request_path' => $request->path()
         ]);
         
+        // Share the selected country code with all views
+        view()->share('selectedCountryCode', $selectedCountryCode);
+        
+        // If 'all' is selected, use default currency (AED)
+        if ($selectedCountryCode === 'all') {
+            $country = Country::where('is_default', true)->first();
+            if (!$country) {
+                $country = Country::where('iso2', 'AE')->first();
+            }
+            
+            if ($country) {
+                Session::put('selected_currency', $country->currency_code);
+                view()->share('selectedCountry', null); // null means 'all countries'
+                
+                $currency = Currency::where('currency_code', $country->currency_code)->first();
+                if ($currency) {
+                    view()->share('selectedCurrency', $currency);
+                }
+            }
+            
+            return $next($request);
+        }
+        
+        // Get specific country
         $country = Country::where('iso2', $selectedCountryCode)->first();
         
         if (!$country) {
             \Log::warning('SetCountryCurrency - Country not found: ' . $selectedCountryCode);
-            $country = Country::where('is_default', true)->first();
-            if (!$country) {
-                // Fallback to UAE if no default is set
-                $country = Country::where('iso2', 'AE')->first();
-            }
-            
-            // Only update session if we found a different country
-            if ($country && $country->iso2 !== $selectedCountryCode) {
-                Session::put('selected_country', $country->iso2);
-                Session::put('selected_currency', $country->currency_code);
-                \Log::info('SetCountryCurrency - Updated session to fallback country', [
-                    'new_country' => $country->iso2
-                ]);
-            }
+            // Reset to 'all' if country not found
+            Session::put('selected_country', 'all');
+            return $this->handle($request, $next);
         }
         
-        if ($country) {
-            // Ensure currency is set (but don't override country)
-            Session::put('selected_currency', $country->currency_code);
-            
-            // Share country and currency data with all views
-            view()->share('selectedCountry', $country);
-            
-            $currency = Currency::where('currency_code', $country->currency_code)->first();
-            if ($currency) {
-                view()->share('selectedCurrency', $currency);
-            }
-            
-            \Log::debug('SetCountryCurrency middleware - Final', [
-                'country' => $country->name,
-                'iso2' => $country->iso2,
-                'currency' => $country->currency_code
-            ]);
+        // Set currency for the selected country
+        Session::put('selected_currency', $country->currency_code);
+        
+        // Share country and currency data with all views
+        view()->share('selectedCountry', $country);
+        
+        $currency = Currency::where('currency_code', $country->currency_code)->first();
+        if ($currency) {
+            view()->share('selectedCurrency', $currency);
         }
+        
+        \Log::debug('SetCountryCurrency middleware - Final', [
+            'country' => $country->name,
+            'iso2' => $country->iso2,
+            'currency' => $country->currency_code
+        ]);
         
         return $next($request);
     }

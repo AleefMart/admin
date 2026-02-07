@@ -10,7 +10,19 @@
     <div class="content container-fluid">
         <!-- Page Header -->
         <div class="page-header">
-            <h1 class="page-header-title"><i class="tio-filter-list"></i> {{translate('messages.stores')}} <span class="badge badge-soft-dark ml-2" id="itemCount">{{$stores->total()}}</span></h1>
+            <h1 class="page-header-title">
+                <i class="tio-filter-list"></i> {{translate('messages.stores')}} 
+                <span class="badge badge-soft-dark ml-2" id="itemCount">{{$stores->total()}}</span>
+                @php
+                    $selectedCurrency = session('selected_currency', 'AED');
+                    $selectedCountry = session('selected_country', 'all');
+                @endphp
+                @if ($selectedCountry !== 'all')
+                    <span class="badge badge-soft-info ml-2">
+                        {{translate('Viewing in')}}: {{ $selectedCurrency }}
+                    </span>
+                @endif
+            </h1>
             <div class="page-header-select-wrapper">
             </div>
         </div>
@@ -61,31 +73,85 @@
         </div>
         <!-- Resturent Card Wrapper -->
         <!-- Transaction Information -->
+        <?php
+            // Get selected currency for all calculations
+            $selectedCurrency = session('selected_currency', 'AED');
+            $selectedCountry = session('selected_country', 'all');
+            $conversionService = app(\App\Services\CurrencyConversionService::class);
+            
+            // Calculate total transactions
+            $total_transaction = \App\Models\OrderTransaction::where('module_id', Config::get('module.current_module_id'))->count();
+            $total_transaction = $total_transaction ?? 0;
+            
+            // Calculate commission earned from order transactions with currency conversion
+            $orderTransactions = \App\Models\OrderTransaction::with('order.store')
+                ->where('module_id', Config::get('module.current_module_id'))
+                ->notRefunded()
+                ->get();
+            
+            $comission_earned = 0;
+            
+            foreach ($orderTransactions as $transaction) {
+                $originalCurrency = optional(optional($transaction->order)->store)->currency_code ?? 'AED';
+                $amount = $transaction->admin_commission ?? 0;
+                
+                // Convert to selected currency
+                if ($originalCurrency === $selectedCurrency) {
+                    $comission_earned += $amount;
+                } else {
+                    try {
+                        $converted = $conversionService->convert($amount, $originalCurrency, $selectedCurrency);
+                        $comission_earned += $converted;
+                    } catch (\Exception $e) {
+                        $comission_earned += $amount;
+                    }
+                }
+            }
+            
+            // Calculate store withdraws with currency conversion
+            $withdrawRequests = \App\Models\WithdrawRequest::with('vendor.stores')
+                ->where(['approved'=>1])
+                ->get();
+            
+            $store_withdraws = 0;
+            
+            foreach ($withdrawRequests as $withdraw) {
+                $store = optional(optional($withdraw->vendor)->stores)->first();
+                $originalCurrency = optional($store)->currency_code ?? 'AED';
+                $amount = $withdraw->amount ?? 0;
+                
+                // Convert to selected currency
+                if ($originalCurrency === $selectedCurrency) {
+                    $store_withdraws += $amount;
+                } else {
+                    try {
+                        $converted = $conversionService->convert($amount, $originalCurrency, $selectedCurrency);
+                        $store_withdraws += $converted;
+                    } catch (\Exception $e) {
+                        $store_withdraws += $amount;
+                    }
+                }
+            }
+        ?>
         <ul class="transaction--information text-uppercase">
             <li class="text--info">
                 <i class="tio-document-text-outlined"></i>
                 <div>
-                    @php($total_transaction = \App\Models\OrderTransaction::where('module_id', Config::get('module.current_module_id'))->count())
-                    @php($total_transaction = isset($total_transaction) ? $total_transaction : 0)
-                    <span>{{translate('messages.total_transactions')}}</span> <strong>{{$total_transaction}}</strong>
+                    <span>{{translate('messages.total_transactions')}}</span> <strong>{{ $total_transaction }}</strong>
                 </div>
             </li>
             <li class="seperator"></li>
             <li class="text--success">
                 <i class="tio-checkmark-circle-outlined success--icon"></i>
                 <div>
-                    @php($comission_earned = \App\Models\AdminWallet::sum('total_commission_earning'))
-                    @php($comission_earned = isset($comission_earned) ? $comission_earned : 0)
-                    <span>{{translate('messages.commission_earned')}}</span> <strong>{{\App\CentralLogics\Helpers::format_currency($comission_earned)}}</strong>
+                    <span>{{translate('messages.commission_earned')}}</span> <strong>{{\App\CentralLogics\Helpers::format_currency($comission_earned, $selectedCurrency)}}</strong>
                 </div>
             </li>
             <li class="seperator"></li>
             <li class="text--danger">
                 <i class="tio-atm"></i>
                 <div>
-                    @php($store_withdraws = \App\Models\WithdrawRequest::where(['approved'=>1])->sum('amount'))
-                    @php($store_withdraws = isset($store_withdraws) ? $store_withdraws : 0)
-                    <span>{{translate('messages.total_store_withdraws')}}</span> <strong>{{\App\CentralLogics\Helpers::format_currency($store_withdraws)}}</strong>
+                    <span>{{translate('messages.total_store_withdraws')}}</span> <strong>{{\App\CentralLogics\Helpers::format_currency($store_withdraws, $selectedCurrency)}}</strong>
                 </div>
             </li>
         </ul>

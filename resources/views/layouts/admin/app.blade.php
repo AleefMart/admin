@@ -36,87 +36,6 @@ $countryCode= strtolower($country?$country->value:'auto');
     <script src="{{asset('public/assets/admin/vendor/hs-navbar-vertical-aside/hs-navbar-vertical-aside-mini-cache.js')}}"></script>
     <link rel="stylesheet" href="{{asset('public/assets/admin/css/toastr.css')}}">
 
-    <style>
-        .country-selector-btn {
-            padding: 8px 12px;
-            border-radius: 6px;
-            transition: background-color 0.2s;
-        }
-        .country-selector-btn:hover {
-            background-color: rgba(255, 255, 255, 0.1);
-        }
-        .country-menu {
-            min-width: 200px;
-            max-height: 300px;
-            overflow-y: auto;
-            z-index: 9999 !important;
-            position: absolute !important;
-        }
-        .country-menu .dropdown-item {
-            display: flex;
-            align-items: center;
-            padding: 8px 16px;
-        }
-        .country-menu .dropdown-item img {
-            margin-right: 10px;
-            width: 20px;
-            height: 15px;
-        }
-        .country-menu .dropdown-item:hover {
-            background-color: #f8f9fa;
-        }
-        .country-info-panel {
-            background: #f8f9fa;
-            border-radius: 8px;
-            padding: 15px;
-            margin: 10px 0;
-        }
-        /* Fix for dropdown positioning */
-        .hs-unfold .dropdown-menu {
-            z-index: 9999 !important;
-        }
-        /* Ensure the country selector dropdown appears above everything */
-        .topbar-text.dropdown .dropdown-menu {
-            z-index: 10000 !important;
-            position: absolute !important;
-            top: 100% !important;
-            left: 0 !important;
-            transform: none !important;
-        }
-        /* Additional fixes for dropdown visibility */
-        .navbar .dropdown-menu {
-            z-index: 10001 !important;
-        }
-        .country-menu.show {
-            display: block !important;
-            z-index: 10002 !important;
-        }
-        /* Ensure dropdown is not clipped */
-        .navbar-nav-wrap-content-right {
-            overflow: visible !important;
-        }
-        .hs-unfold {
-            position: relative !important;
-        }
-        .currency-info-bar {
-            background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);
-            border: 1px solid #dee2e6;
-            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
-        }
-        .currency-info-bar .card-body {
-            background: transparent;
-        }
-        .currency-info-bar h6 {
-            font-weight: 600;
-            margin-bottom: 2px;
-        }
-        .currency-info-bar small {
-            font-size: 0.8rem;
-        }
-        .currency-info-bar .font-weight-bold {
-            font-size: 1.1rem;
-        }
-    </style>
 </head>
 
 <body class="footer-offset">
@@ -132,7 +51,7 @@ $countryCode= strtolower($country?$country->value:'auto');
         <div class="col-md-12">
             <div id="loading" class="initial-hidden">
                 <div class="loader--inner">
-                    <img width="200" src="{{asset('public/assets/admin/img/loader.gif')}}" alt="image">
+                    <img width="200" src="{{asset('assets/admin/img/loader.gif')}}" alt="image">
                 </div>
             </div>
         </div>
@@ -884,20 +803,20 @@ $(document).on('keyup', 'input[type="tel"]', function () {
         console.log('openCountryDropdown called!');
         event.preventDefault();
         event.stopPropagation();
-
+        
         const dropdown = $('#countryDropdown');
         const isVisible = dropdown.hasClass('show');
-
+        
         // Hide all other dropdowns
         $('.dropdown-menu').removeClass('show');
-
+        
         if (!isVisible) {
             console.log('Opening country dropdown...');
-
+            
             // Clear dropdown and show loading
             dropdown.empty();
             dropdown.html('<span class="dropdown-item">Loading countries...</span>');
-
+            
             // Show dropdown first
             dropdown.addClass('show').css({
                 'display': 'block',
@@ -906,7 +825,7 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                 'top': '100%',
                 'left': '0'
             });
-
+            
             // Load countries
             $.ajax({
                 url: '{{ route("admin.country.list") }}',
@@ -915,7 +834,7 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                 success: function(countries) {
                     console.log('Countries loaded for dropdown:', countries);
                     dropdown.empty();
-
+                    
                     if (countries && countries.length > 0) {
                         // Get current selected country
                         const currentCountry = $('#selectedCountryName').text();
@@ -933,15 +852,15 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                                 </a>
                             `);
                         dropdown.append(allItem);
-
+                        
                         countries.forEach(function(country) {
                             // Add all countries, including the currently selected one
                             const isSelected = country.name === currentCountry || country.iso2 === currentCountry;
                             const item = $(`
-                                <a class="dropdown-item ${isSelected ? 'active' : ''}" href="#"
+                                <a class="dropdown-item ${isSelected ? 'active' : ''}" href="#" 
                                    onclick="selectCountry('${country.iso2}', '${country.name}', '${country.flag_url}'); return false;"
                                    style="display: block !important; padding: 8px 16px; color: #333; text-decoration: none; ${isSelected ? 'background-color: #f8f9fa;' : ''}">
-                                    <img src="${country.flag_url}" alt="${country.name}"
+                                    <img src="${country.flag_url}" alt="${country.name}" 
                                          style="width: 20px; height: 15px; margin-right: 10px;">
                                     ${country.name} (${country.currency_code}) ${isSelected ? '✓' : ''}
                                 </a>
@@ -967,10 +886,10 @@ $(document).on('keyup', 'input[type="tel"]', function () {
     // Function to handle country selection
     function selectCountry(countryCode, countryName, flagUrl) {
         console.log('selectCountry called:', countryCode, countryName, flagUrl);
-
+        
         // Hide dropdown
         $('#countryDropdown').removeClass('show').css('display', 'none');
-
+        
         // Switch country
         switchCountry(countryCode, countryName, flagUrl);
     }
@@ -1033,7 +952,7 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                         // Update currency information bar if it exists
                         updateCurrencyInfoBar(response.country);
                     }
-
+                    
                     // Reload page to apply country-specific data
                     setTimeout(function() {
                         console.log('Reloading page...');
@@ -1075,16 +994,16 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                             '{{ translate("Selected Country") }}: ' + data.country.name
                         );
                         $('.currency-info-bar').find('small').first().html(
-                            '{{ translate("All amounts displayed in") }} <strong>' +
-                            data.currency.currency_code + '</strong> (' +
+                            '{{ translate("All amounts displayed in") }} <strong>' + 
+                            data.currency.currency_code + '</strong> (' + 
                             data.currency.currency_symbol + ')'
                         );
-
+                        
                         // Update currency details
                         $('.currency-info-bar').find('.text-primary').text(data.currency.currency_code);
                         $('.currency-info-bar').find('.text-success').text(data.currency.currency_symbol);
                         $('.currency-info-bar').find('.text-info').text(parseFloat(data.currency.exchange_rate).toFixed(4));
-
+                        
                         // Update flag
                         $('.currency-info-bar').find('img').first().attr('src', data.country.flag_url);
                     }
