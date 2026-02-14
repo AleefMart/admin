@@ -1,4 +1,4 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title',translate('messages.edit_account_transaction'))
 
@@ -78,7 +78,7 @@
 @endsection
 
 @push('script_2')
-<script src="{{asset('assets/admin')}}/js/view-pages/account-index.js"></script>
+<script src="{{public_asset('assets/admin')}}/js/view-pages/account-index.js"></script>
 <script>
     "use strict";
     $('#store').select2({

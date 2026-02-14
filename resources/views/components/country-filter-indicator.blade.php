@@ -1,4 +1,4 @@
-@php
+﻿@php
     $selectedCountry = session('selected_country', 'all');
     $isFiltered = $selectedCountry !== 'all';
     $countryName = \App\Services\CountryFilterService::getSelectedCountryName();
@@ -13,7 +13,7 @@
             <strong><i class="tio-filter-list"></i> {{ translate('Country Filter Active') }}:</strong>
             {{ translate('Showing data for') }} <strong>{{ $countryName }}</strong>
         </div>
-        <a href="javascript:void(0)" onclick="selectCountry('all', 'All Countries', '{{ asset('public/assets/admin/img/all.png') }}')" 
+        <a href="javascript:void(0)" onclick="selectCountry('all', 'All Countries', '{{ public_asset('public/assets/admin/img/all.png') }}')" 
            class="btn btn-sm btn-soft-secondary">
             <i class="tio-clear"></i> {{ translate('Show All Countries') }}
         </a>

@@ -1,4 +1,4 @@
-<div id="headerMain" class="d-none">
+﻿<div id="headerMain" class="d-none">
     <header id="header"
             class="navbar navbar-expand-lg navbar-fixed navbar-height navbar-flush navbar-container navbar-bordered pr-0">
         <div class="navbar-nav-wrap">
@@ -23,7 +23,7 @@
                     <li class="nav-item __nav-item">
                         <a href="{{ route('admin.users.dashboard')}}" id="tourb-6"
                            class="__nav-link {{ Request::is('admin/users*') ? 'active' : '' }}">
-                            <img src="{{asset('assets/admin/img/new-img/user.svg')}}" alt="public/img">
+                            <img src="{{public_asset('assets/admin/img/new-img/user.svg')}}" alt="public/img">
                             <span>{{ translate('Users')}}</span>
                         </a>
                     </li>
@@ -31,7 +31,7 @@
                     <li class="nav-item __nav-item">
                         <a href="{{ route('admin.transactions.store.withdraw_list')}}" id="tourb-7"
                            class="__nav-link {{ Request::is('admin/transactions*') ? 'active' : '' }}">
-                            <img src="{{asset('assets/admin/img/new-img/transaction-and-report.svg')}}"
+                            <img src="{{public_asset('assets/admin/img/new-img/transaction-and-report.svg')}}"
                                  alt="public/img">
                             <span>{{ translate('Transactions & Reports')}}</span>
                         </a>
@@ -40,7 +40,7 @@
                     <li class="nav-item __nav-item">
                         <a href="{{ route('admin.business-settings.business-setup') }}" id="tourb-3"
                            class="__nav-link {{ Request::is('admin/business-settings*') ? 'active' : '' }}">
-                            <img src="{{asset('assets/admin/img/new-img/setting-icon.svg')}}" alt="public/img">
+                            <img src="{{public_asset('assets/admin/img/new-img/setting-icon.svg')}}" alt="public/img">
                             <span>{{ translate('messages.Settings') }}</span>
                             <svg width="14" viewBox="0 0 14 14" fill="none">
                                 <path d="M2.33325 5.25L6.99992 9.91667L11.6666 5.25" stroke="#006161" stroke-width="1.5"
@@ -63,7 +63,7 @@
                                             <a href="{{ route('admin.business-settings.module.index') }}"
                                                class="next-tour">
                                                 <img
-                                                    src="{{asset('assets/admin/img/navbar-setting-icon/module.svg')}}"
+                                                    src="{{public_asset('assets/admin/img/navbar-setting-icon/module.svg')}}"
                                                     alt="">
                                                 <span>{{translate('System Module Setup')}}</span>
                                             </a>
@@ -74,7 +74,7 @@
                                             <a href="{{ route('admin.business-settings.zone.home') }}"
                                                class="next-tour">
                                                 <img
-                                                    src="{{asset('assets/admin/img/navbar-setting-icon/location.svg')}}"
+                                                    src="{{public_asset('assets/admin/img/navbar-setting-icon/location.svg')}}"
                                                     alt="">
                                                 <span>{{translate('Zone Setup')}}</span>
                                             </a>
@@ -85,7 +85,7 @@
                                             <a href="{{ route('admin.business-settings.business-setup') }}"
                                                class="next-tour">
                                                 <img
-                                                    src="{{asset('assets/admin/img/navbar-setting-icon/business.svg')}}"
+                                                    src="{{public_asset('assets/admin/img/navbar-setting-icon/business.svg')}}"
                                                     alt="">
                                                 <span>{{translate('Business Settings')}}</span>
                                             </a>
@@ -96,7 +96,7 @@
 {{--                                            <a href="{{ route('admin.business-settings.external-system.drivemond-configuration') }}"--}}
 {{--                                               class="next-tour">--}}
 {{--                                                <img--}}
-{{--                                                    src="{{asset('assets/admin/img/navbar-setting-icon/external-configuration.svg')}}"--}}
+{{--                                                    src="{{public_asset('assets/admin/img/navbar-setting-icon/external-configuration.svg')}}"--}}
 {{--                                                    alt="">--}}
 {{--                                                <span>{{translate('messages.Ride_Share_Setup_&_Integration')}}</span>--}}
 {{--                                            </a>--}}
@@ -107,7 +107,7 @@
                                             <a href="{{ route('admin.business-settings.third-party.payment-method') }}"
                                                class="next-tour">
                                                 <img
-                                                    src="{{asset('assets/admin/img/navbar-setting-icon/third-party.svg')}}"
+                                                    src="{{public_asset('assets/admin/img/navbar-setting-icon/third-party.svg')}}"
                                                     alt="">
                                                 <span>{{translate('3rd Party')}}</span>
                                             </a>
@@ -116,7 +116,7 @@
                                             <a href="{{route('admin.business-settings.social-media.index')}}"
                                                class="next-tour">
                                                 <img
-                                                    src="{{asset('assets/admin/img/navbar-setting-icon/social.svg')}}"
+                                                    src="{{public_asset('assets/admin/img/navbar-setting-icon/social.svg')}}"
                                                     alt="">
                                                 <span>{{translate('Social Media and Page Setup')}}</span>
                                             </a>
@@ -134,7 +134,7 @@
                         <li class="nav-item __nav-item">
                             <a href="{{ route('admin.dispatch.dashboard')}}" id="tourb-8"
                                class="__nav-link {{ Request::is('admin/dispatch*') ? 'active' : '' }}">
-                                <img src="{{asset('assets/admin/img/new-img/dispatch.svg')}}" alt="public/img">
+                                <img src="{{public_asset('assets/admin/img/new-img/dispatch.svg')}}" alt="public/img">
                                 <span>{{ translate('Dispatch Management')}}</span>
                             </a>
                         </li>
@@ -161,7 +161,7 @@
                                 <a class="topbar-link dropdown-toggle d-flex align-items-center title-color country-selector-btn"
                                    href="#" onclick="openCountryDropdown(event)" id="countrySelector" aria-haspopup="true" aria-expanded="false">
                                     <img id="selectedCountryFlag" 
-                                         src="{{ $selectedCountry ? $selectedCountry->flag_url : asset('public/assets/admin/img/all.png') }}" 
+                                         src="{{ $selectedCountry ? $selectedCountry->flag_url : public_asset('public/assets/admin/img/all.png') }}" 
                                          alt="Flag" class="mr-2" style="width: 20px; height: 15px;">
                                     <span id="selectedCountryName">{{ $selectedCountry ? $selectedCountry->name : 'All Countries' }}</span>
                                 </a>
@@ -175,7 +175,7 @@
                     <li class="nav-item max-sm-m-0 mr-lg-3">
                         <a class="btn btn-icon rounded-circle nav-msg-icon"
                            href="{{route('admin.message.list')}}">
-                            <img src="{{asset('assets/admin/img/new-img/message-icon.svg')}}" alt="public/img">
+                            <img src="{{public_asset('assets/admin/img/new-img/message-icon.svg')}}" alt="public/img">
                             @php($message=\App\Models\Conversation::whereUserType('admin')->whereHas('last_message', function($query) {
                                 $query->whereColumn('conversations.sender_id', 'messages.sender_id');
                             })->where('unread_message_count', '>', 0)->count())
@@ -226,14 +226,14 @@
                             @if ($mod)
                                 <img src="{{ $mod->icon_full_url }}"
                                      class="onerror-image"
-                                     data-onerror-image="{{asset('assets/admin/img/new-img/module-icon.svg')}}"
+                                     data-onerror-image="{{public_asset('assets/admin/img/new-img/module-icon.svg')}}"
                                      width="20px" alt="public/img">
                             @else
-                                <img src="{{asset('assets/admin/img/new-img/module-icon.svg')}}"
+                                <img src="{{public_asset('assets/admin/img/new-img/module-icon.svg')}}"
                                      alt="public/img">
                             @endif
                             <span class="text-white">{{ $mod ? $mod->module_name : translate('modules') }}</span>
-                            <img src="{{asset('assets/admin/img/new-img/angle-white.svg')}}"
+                            <img src="{{public_asset('assets/admin/img/new-img/angle-white.svg')}}"
                                  class="d-none d-lg-block ml-xl-2" alt="public/img">
                         </a>
                         <div class="__nav-module style-2" id="tourb-1">
@@ -268,7 +268,7 @@
 {{--                                                        <button type="submit" id="tourb-8"--}}
 {{--                                                                class="__nav-module-item set-module __nav-module-item-drivemond">--}}
 {{--                                                            <img--}}
-{{--                                                                src="{{asset('assets/admin/img/how-it-works/ride-sharing.svg')}}"--}}
+{{--                                                                src="{{public_asset('assets/admin/img/how-it-works/ride-sharing.svg')}}"--}}
 {{--                                                                alt="public/img">--}}
 {{--                                                            <span>{{ ($drivemondBusinessName?? "DriveMond"). ' '. translate('Admin Panel')}}</span>--}}
 {{--                                                        </button>--}}
@@ -291,7 +291,7 @@
                                                 <div class="img w--70px ">
                                                     <img src="{{ $module?->icon_full_url }}"
 
-                                                         data-onerror-image="{{asset('assets/admin/img/new-img/module/e-shop.svg')}}"
+                                                         data-onerror-image="{{public_asset('assets/admin/img/new-img/module/e-shop.svg')}}"
                                                          alt="new-img" class="mw-100 onerror-image">
                                                 </div>
                                                 <div>
@@ -310,7 +310,7 @@
                                 </div>
                             @else
                                 <div class="__nav-module-body text-center py-5">
-                                    <img class="w--120px" src="{{ asset('assets/admin/img/empty-box.png') }}"
+                                    <img class="w--120px" src="{{ public_asset('assets/admin/img/empty-box.png') }}"
                                          alt="">
                                     <h2 class="my-4">{{ translate('Please, Enable or Create Module First') }}</h2>
                                     <a href="{{ route('admin.business-settings.module.index') }}"
@@ -332,13 +332,13 @@
 <div class="toggle-tour">
     <a href="https://youtube.com/playlist?list=PLLFMbDpKMZBxgtX3n3rKJvO5tlU8-ae2Y" target="_blank"
        class="d-flex align-items-center gap-10px">
-        <img src="{{ asset('assets/admin/img/tutorial.svg') }}" alt="">
+        <img src="{{ public_asset('assets/admin/img/tutorial.svg') }}" alt="">
         <span>
             <span class="text-capitalize">{{ translate('Turotial') }}</span>
         </span>
     </a>
     <div class="d-flex align-items-center gap-10px restart-Tour">
-        <img src="{{ asset('assets/admin/img/tour.svg') }}" alt="">
+        <img src="{{ public_asset('assets/admin/img/tour.svg') }}" alt="">
         <span>
             <span class="text-capitalize">{{ translate('Tour') }}</span>
         </span>

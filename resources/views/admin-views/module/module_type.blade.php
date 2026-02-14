@@ -1,4 +1,4 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title',translate('messages.modules'))
 
@@ -84,7 +84,7 @@
 @endsection
 
 @push('script_2')
-    <script src="{{asset('assets/admin/ckeditor/ckeditor.js')}}"></script>
+    <script src="{{public_asset('assets/admin/ckeditor/ckeditor.js')}}"></script>
     <script>
         "use strict";
         $(document).ready(function () {

@@ -1,12 +1,12 @@
-@foreach($items as $key=>$item)
+﻿@foreach($items as $key=>$item)
 <tr>
     <td>{{$key+1}}</td>
     <td>
         <a class="media align-items-center" href="{{route('admin.item.view',[$item['id'],'module_id'=>$item['module_id']])}}">
             <img class="avatar avatar-lg mr-3 onerror-image"
-            src="{{ $item['image_full_url'] ?? asset('assets/admin/img/160x160/img2.jpg') }}"
+            src="{{ $item['image_full_url'] ?? public_asset('assets/admin/img/160x160/img2.jpg') }}"
 
-            data-onerror-image="{{asset('assets/admin/img/160x160/img2.jpg')}}"
+            data-onerror-image="{{public_asset('assets/admin/img/160x160/img2.jpg')}}"
 
             alt="{{$item->name}} image">
             <div class="media-body">
@@ -46,4 +46,4 @@
     </td>
 </tr>
 @endforeach
-<script src="{{asset('assets/admin')}}/js/view-pages/common.js"></script>
+<script src="{{public_asset('assets/admin')}}/js/view-pages/common.js"></script>

@@ -1,10 +1,10 @@
-    <!-- Page Header -->
+﻿    <!-- Page Header -->
     <div class="page-header pb-0">
         <div class="d-flex justify-content-between">
             <div>
                 <h1 class="page-header-title text-break">
                     <span class="page-header-icon">
-                        <img src="{{asset('assets/admin/img/store.png')}}" class="w--26" alt="">
+                        <img src="{{public_asset('assets/admin/img/store.png')}}" class="w--26" alt="">
                     </span>
                     <span>{{$store->name}}</span>
                 </h1>

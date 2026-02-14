@@ -1,4 +1,4 @@
-<div>
+﻿<div>
     <div class="table-responsive">
         <table id="datatable" class="table table-hover table-borderless table-thead-bordered table-nowrap table-align-middle card-table">
             <thead class="thead-light">
@@ -45,7 +45,7 @@
 </div>
 @if(count($withdraw_transaction) === 0)
 <div class="empty--data">
-    <img src="{{asset('assets/admin/svg/illustrations/sorry.svg')}}" alt="public">
+    <img src="{{public_asset('assets/admin/svg/illustrations/sorry.svg')}}" alt="public">
     <h5>
         {{translate('no_data_found')}}
     </h5>

@@ -1,10 +1,10 @@
-@extends('layouts.admin.app')
+﻿@extends('layouts.admin.app')
 
 @section('title',$store->name."'s ".translate('messages.discount'))
 
 @push('css_or_js')
     <!-- Custom styles for this page -->
-    <link href="{{asset('assets/admin/css/croppie.css')}}" rel="stylesheet">
+    <link href="{{public_asset('assets/admin/css/croppie.css')}}" rel="stylesheet">
 
 @endpush
 

@@ -1,4 +1,4 @@
-@foreach($orders as $key=>$order)
+﻿@foreach($orders as $key=>$order)
 
 <tr class="status-{{$order['order_status']}} class-all">
     <td class="">
@@ -118,7 +118,7 @@
 <tr>
     <td colspan="12">
         <div class="empty--data">
-            <img src="{{asset('assets/admin/svg/illustrations/sorry.svg')}}" alt="public">
+            <img src="{{public_asset('assets/admin/svg/illustrations/sorry.svg')}}" alt="public">
             <h5>
                 {{translate('no_data_found')}}
             </h5>

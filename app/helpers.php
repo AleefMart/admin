@@ -25,6 +25,32 @@ use Illuminate\Support\Facades\Log;
 
 use function Laravel\Prompts\error;
 
+if (! function_exists('public_asset')) {
+    /**
+     * Generate URL for assets with /public prefix
+     * 
+     * @param string $path
+     * @param bool|null $secure
+     * @return string
+     */
+    function public_asset($path, $secure = null)
+    {
+        // If path already starts with http:// or https://, return as is
+        if (preg_match('/^https?:\/\//', $path)) {
+            return $path;
+        }
+        
+        // Remove leading slash if present
+        $path = ltrim($path, '/');
+        
+        // Get base URL
+        $baseUrl = $secure ? secure_url('/') : url('/');
+        
+        // Combine base URL + /public + path
+        return rtrim($baseUrl, '/') . '/public/' . $path;
+    }
+}
+
 if (! function_exists('translate')) {
     function translate($key, $replace = [])
     {

@@ -1,4 +1,4 @@
-<div class="modal-header p-0">
+﻿<div class="modal-header p-0">
     <h4 class="modal-title product-title">
     </h4>
     <button class="close call-when-done" type="button" data-dismiss="modal" aria-label="Close">
@@ -11,8 +11,8 @@
         <div class="d-flex align-items-center justify-content-center active">
             <img class="img-responsive initial--20 onerror-image"
             src="{{ $product['image_full_url'] }}"
-                data-onerror-image="{{ asset('assets/admin/img/160x160/img2.jpg') }}"
-                data-zoom="{{ asset('storage/app/public/product') }}/{{ $product['image'] }}" alt="Product image"
+                data-onerror-image="{{ public_asset('assets/admin/img/160x160/img2.jpg') }}"
+                data-zoom="{{ public_asset('storage/app/public/product') }}/{{ $product['image'] }}" alt="Product image"
                 width="">
             <div class="cz-image-zoom-pane"></div>
         </div>
@@ -234,7 +234,7 @@
     </div>
 </div>
 
-<script src="{{asset('assets/admin')}}/js/view-pages/common.js"></script>
+<script src="{{public_asset('assets/admin')}}/js/view-pages/common.js"></script>
 <script type="text/javascript">
     cartQuantityInitialize();
     getVariantPrice();
