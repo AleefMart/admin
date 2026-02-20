@@ -292,8 +292,16 @@ class CustomerController extends Controller
         $key = $request['search'];
         $customer = User::find($id);
         if (isset($customer)) {
-            // Auto-detect and set currency based on customer's country if not already set
-            $this->autoDetectCustomerCurrency($customer);
+            // Get currency based on admin's selected country (from session)
+            $selectedCountryCode = session('selected_country', 'AE');
+            $targetCurrency = null;
+            
+            if ($selectedCountryCode && $selectedCountryCode !== 'all') {
+                $country = \App\Models\Country::where('iso2', $selectedCountryCode)->first();
+                if ($country && $country->currency_code) {
+                    $targetCurrency = $country->currency_code;
+                }
+            }
             
             $total_order_amount = Order::selectRaw('sum(order_amount) as total_order_amount')->latest()->where(['user_id' => $id])
                 ->when(isset($key), function($query) use($key){
@@ -306,8 +314,8 @@ class CustomerController extends Controller
             } )
             ->Notpos()->paginate(config('default_pagination'));
             
-            // Get loyalty points with currency conversion
-            $loyaltyPointsData = \App\Services\LoyaltyPointCurrencyService::getUserLoyaltyPoints($id);
+            // Get loyalty points with currency conversion based on selected country
+            $loyaltyPointsData = \App\Services\LoyaltyPointCurrencyService::getUserLoyaltyPoints($id, $targetCurrency);
             
             return view('admin-views.customer.customer-view', compact('customer', 'orders','total_order_amount', 'loyaltyPointsData'));
         }

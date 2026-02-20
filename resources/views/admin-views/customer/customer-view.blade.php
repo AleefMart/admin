@@ -39,24 +39,31 @@
         </div>
         @endif
 
-        <!-- Currency Preference Info (Auto-detected from Country) -->
+        <!-- Currency Info (Based on Selected Country) -->
         <div class="card mb-3">
             <div class="card-body">
                 <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                     <div class="d-flex gap-2 align-items-center flex-grow-1">
                         <img src="{{public_asset('assets/admin/img/icons/currency.png')}}" width="16" height="16" alt="" onerror="this.src='{{public_asset('assets/admin/img/icons/coupon-icon.png')}}'">
                         <div>
-                            <p class="mb-0 font-weight-bold">{{ translate('Customer Currency') }}</p>
+                            <p class="mb-0 font-weight-bold">{{ translate('Display Currency') }}</p>
                             @php
-                                $userCurrency = \App\Services\CurrencyService::getUserCurrency($customer->id);
-                                $displayCurrency = $userCurrency ? $userCurrency->currency_code : 'AED';
+                                $selectedCountryCode = session('selected_country', 'AE');
+                                $displayCurrency = 'AED';
+                                $currencySymbol = 'د.إ';
+                                
+                                if ($selectedCountryCode && $selectedCountryCode !== 'all') {
+                                    $country = \App\Models\Country::where('iso2', $selectedCountryCode)->first();
+                                    if ($country) {
+                                        $displayCurrency = $country->currency_code;
+                                        $currency = \App\Models\Currency::where('currency_code', $displayCurrency)->first();
+                                        $currencySymbol = $currency ? $currency->currency_symbol : $country->currency_symbol;
+                                    }
+                                }
                             @endphp
                             <small class="text-muted">
-                                {{ translate('Current currency') }}: <strong>{{ $displayCurrency }}</strong>
-                                @if($userCurrency)
-                                    ({{ $userCurrency->currency_symbol }})
-                                @endif
-                                - {{ translate('Auto-detected from customer location') }}
+                                {{ translate('Showing values in') }}: <strong>{{ $displayCurrency }} ({{ $currencySymbol }})</strong>
+                                - {{ translate('Based on selected country filter') }}
                             </small>
                         </div>
                     </div>
