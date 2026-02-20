@@ -33,7 +33,7 @@ class LoyaltyPointCurrencyService
     {
         $user = User::find($userId);
         if (!$user) {
-            return ['points' => 0, 'currency' => self::BASE_CURRENCY, 'base_points' => 0];
+            return ['points' => 0, 'currency' => self::BASE_CURRENCY, 'base_points' => 0, 'exchange_rate' => 1];
         }
 
         // Get user's preferred currency
@@ -42,7 +42,7 @@ class LoyaltyPointCurrencyService
             $targetCurrency = $userCurrency ? $userCurrency->currency_code : self::BASE_CURRENCY;
         }
 
-        $basePoints = $user->loyalty_point;
+        $basePoints = $user->loyalty_point ?? 0;
 
         // If same as base currency, no conversion needed
         if ($targetCurrency === self::BASE_CURRENCY) {
@@ -61,7 +61,7 @@ class LoyaltyPointCurrencyService
             'points' => $convertedPoints,
             'currency' => $targetCurrency,
             'base_points' => $basePoints,
-            'exchange_rate' => $convertedPoints / ($basePoints ?: 1)
+            'exchange_rate' => $basePoints > 0 ? ($convertedPoints / $basePoints) : 1
         ];
     }
 

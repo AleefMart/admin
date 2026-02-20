@@ -302,9 +302,32 @@ class CustomerController extends Controller
                 $query->Where('id', 'like', "%{$key}%");
             } )
             ->Notpos()->paginate(config('default_pagination'));
-            return view('admin-views.customer.customer-view', compact('customer', 'orders','total_order_amount'));
+            
+            // Get loyalty points with currency conversion
+            $loyaltyPointsData = \App\Services\LoyaltyPointCurrencyService::getUserLoyaltyPoints($id);
+            
+            return view('admin-views.customer.customer-view', compact('customer', 'orders','total_order_amount', 'loyaltyPointsData'));
         }
         Toastr::error(translate('messages.customer_not_found'));
+        return back();
+    }
+
+    public function updateCurrency(Request $request, $id)
+    {
+        $request->validate([
+            'currency_code' => 'required|exists:currencies,currency_code'
+        ]);
+
+        $customer = User::find($id);
+        if (!$customer) {
+            Toastr::error(translate('messages.customer_not_found'));
+            return back();
+        }
+
+        // Update or create currency preference
+        \App\Services\CurrencyService::setUserCurrency($request->currency_code, $id);
+
+        Toastr::success(translate('messages.currency_updated_successfully'));
         return back();
     }
 

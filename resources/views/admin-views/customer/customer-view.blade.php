@@ -39,6 +39,41 @@
         </div>
         @endif
 
+        <!-- Currency Preference Card -->
+        <div class="card mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
+                    <div class="d-flex gap-2 align-items-center flex-grow-1">
+                        <img src="{{public_asset('assets/admin/img/icons/currency.png')}}" width="16" height="16" alt="" onerror="this.src='{{public_asset('assets/admin/img/icons/coupon-icon.png')}}'">
+                        <div>
+                            <p class="mb-0 font-weight-bold">{{ translate('Customer Currency Preference') }}</p>
+                            <small class="text-muted">{{ translate('Set the currency for displaying loyalty points and wallet balance') }}</small>
+                        </div>
+                    </div>
+
+                    <form action="{{ route('admin.customer.update-currency', $customer->id) }}" method="POST" class="d-flex gap-2 align-items-center">
+                        @csrf
+                        <select name="currency_code" class="form-control" style="min-width: 150px;" onchange="this.form.submit()">
+                            @php
+                                $currencies = \App\Models\Currency::where('status', 1)->orderBy('currency_code')->get();
+                                $userCurrency = \App\Services\CurrencyService::getUserCurrency($customer->id);
+                                $selectedCurrency = $userCurrency ? $userCurrency->currency_code : 'AED';
+                            @endphp
+                            @foreach($currencies as $currency)
+                                <option value="{{ $currency->currency_code }}" {{ $selectedCurrency == $currency->currency_code ? 'selected' : '' }}>
+                                    {{ $currency->currency_code }} - {{ $currency->currency_symbol }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <button type="submit" class="btn btn-primary">
+                            <i class="tio-checkmark"></i>
+                            {{ translate('Update') }}
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
         <div class="row mb-3 g-2">
             <div class="col-lg-6">
                 <div class="card">
@@ -90,9 +125,18 @@
                                     <img class="resturant-icon w--30" src="{{public_asset('assets/admin/img/icons/order-icon-4.png')}}" alt="transactions">
                                 </div>
                                 <div class="d-flex flex-column align-items-center">
-                                    <h2 class="title"> {{$customer->loyalty_point??0}} </h2>
+                                    <h2 class="title"> 
+                                        {{ number_format($loyaltyPointsData['points'] ?? $customer->loyalty_point ?? 0, 0) }}
+                                        @if(isset($loyaltyPointsData) && $loyaltyPointsData['currency'] !== 'AED')
+                                            <small class="text-muted" style="font-size: 14px;">{{ $loyaltyPointsData['currency'] }}</small>
+                                        @endif
+                                    </h2>
                                     <div class="subtitle">
                                         {{translate('messages.loyalty_point')}}
+                                        @if(isset($loyaltyPointsData) && $loyaltyPointsData['currency'] !== 'AED')
+                                            <br>
+                                            <small class="text-muted">(≈ {{ number_format($loyaltyPointsData['base_points'], 0) }} AED)</small>
+                                        @endif
                                     </div>
                                 </div>
                             </div>

@@ -7174,6 +7174,16 @@ ul.delivery--information-single li:not(:last-child) {
 .__navbar-nav {
     -moz-column-gap: 38px;
     column-gap: 38px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none; /* Firefox */
+    -ms-overflow-style: none; /* IE and Edge */
+}
+
+.__navbar-nav::-webkit-scrollbar {
+    display: none; /* Chrome, Safari, Opera */
 }
 
 @media (max-width: 1499px) {
@@ -7196,17 +7206,28 @@ ul.delivery--information-single li:not(:last-child) {
 }
 @media (max-width: 575px) {
     .__navbar-nav {
-        -moz-column-gap: 10px;
-        column-gap: 10px;
-        padding-inline-start: 8px;
+        -moz-column-gap: 8px;
+        column-gap: 8px;
+        padding-inline-start: 6px;
+        overflow-x: auto;
+        overflow-y: hidden;
+        flex-wrap: nowrap;
+        -webkit-overflow-scrolling: touch;
     }
     .__navbar-nav li {
-        flex-grow: 1;
+        flex-shrink: 0;
+        flex-grow: 0;
     }
     .__navbar-nav li a:not(.module--nav-icon) {
-        padding-inline-start: 0 !important;
-        padding-inline-end: 0 !important;
+        padding-inline-start: 6px !important;
+        padding-inline-end: 6px !important;
         margin: 0 !important;
+    }
+    /* Ensure module button stays visible */
+    .__navbar-nav li a.module--nav-icon {
+        min-width: 100px !important;
+        padding: 0 10px !important;
+        white-space: nowrap;
     }
 }
 .__nav-item {
@@ -7257,15 +7278,25 @@ ul.delivery--information-single li:not(:last-child) {
 }
 @media screen and (width < 992px) {
     .__nav-item .__nav-link {
-        padding: 22px 12px;
+        padding: 22px 8px;
     }
     .__nav-item .__nav-link svg,
     .__nav-item .__nav-link span {
         display: none;
     }
-    .__nav-item .__nav-link svg:first-child {
+    .__nav-item .__nav-link img:first-child {
         display: block;
         width: 20px;
+    }
+    /* Keep module button visible on mobile */
+    .__nav-item .__nav-link.module--nav-icon span {
+        display: inline !important;
+        font-size: 11px;
+        margin: 0 4px !important;
+    }
+    .__nav-item .__nav-link.module--nav-icon img {
+        display: inline !important;
+        width: 16px !important;
     }
 }
 .__nav-item .__nav-link:focus ~ .__nav-module {
@@ -8070,11 +8101,21 @@ ul.delivery--information-single li:not(:last-child) {
 }
 @media (max-width: 575px) {
     .__nav-item .__nav-link.module--nav-icon {
-        padding: 0 8px !important;
+        padding: 0 10px !important;
+        min-width: 100px !important;
+        height: 3.5rem;
     }
     .__nav-item .__nav-link.module--nav-icon img,
     .__nav-item .__nav-link.module--nav-icon svg {
-        width: 18px;
+        width: 16px !important;
+        margin-inline-end: 4px !important;
+    }
+    .__nav-item .__nav-link.module--nav-icon span {
+        font-size: 11px !important;
+        display: inline !important;
+    }
+    .__nav-item .__nav-link.module--nav-icon img:last-child {
+        display: none !important;
     }
 }
 .w-0 {
