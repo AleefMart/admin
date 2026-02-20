@@ -135,7 +135,7 @@
                                             <label class="form-check-label"
                                                 for="choice-option-{{ $key }}-{{ $k }}">{{ Str::limit($option->label, 20, '...') }}</label>
                                             <span
-                                                class="ml-auto">{{ \App\CentralLogics\Helpers::format_currency($option->optionPrice) }}</span>
+                                                class="ml-auto">{!! \App\CentralLogics\Helpers::format_currency_by_store($option->optionPrice, $order->store) !!}</span>
                                         </div>
                                     @endforeach
                                 </div>
@@ -197,7 +197,7 @@
                                     value="{{ $add_on->id }}" autocomplete="off">
                                 <label class="d-flex align-items-center btn btn-sm check-label mx-1 addon-input"
                                     for="addon{{ $key }}">{{ Str::limit($add_on->name, 20, '...') }} <br>
-                                    {{ \App\CentralLogics\Helpers::format_currency($add_on->price) }}</label>
+                                    {!! \App\CentralLogics\Helpers::format_currency_by_store($add_on->price, $order->store) !!}</label>
                                 <label class="input-group addon-quantity-input mx-1 shadow bg-white rounded px-1"
                                     for="addon{{ $key }}">
                                     <button class="btn btn-sm h-100 text-dark px-0 addon-stepup" type="button"><i

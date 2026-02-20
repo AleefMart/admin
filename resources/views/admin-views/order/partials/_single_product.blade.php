@@ -11,7 +11,7 @@
         <div class="justify-content-between text-center">
             <div class="product-price text-center">
                 <span class="text-accent text-dark font-weight-bold">
-                    {{\App\CentralLogics\Helpers::format_currency($product['price']-\App\CentralLogics\Helpers::product_discount_calculate($product, $product['price'], $store_data)['discount_amount'])}}
+                    {!! \App\CentralLogics\Helpers::format_currency_by_store($product['price']-\App\CentralLogics\Helpers::product_discount_calculate($product, $product['price'], $store_data)['discount_amount'], $store_data) !!}
                 </span>
             </div>
         </div>

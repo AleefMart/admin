@@ -350,7 +350,7 @@
                             <td>
                                 <div class="text-right mw--85px">
                                     <div>
-                                        {{\App\CentralLogics\Helpers::format_currency($order['order_amount'])}}
+                                        {!! \App\CentralLogics\Helpers::format_currency_by_store($order['order_amount'], $order->store) !!}
                                     </div>
                                     @if($order->payment_status=='paid')
                                     <strong class="text-success">
