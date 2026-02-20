@@ -768,4 +768,11 @@ class POSController extends Controller
             $extra_charges = (float) (isset($data) ? $data->extra_charges  : 0);
             return response()->json($extra_charges,200);
     }
+
+    public function format_currency(Request $request)
+    {
+        $amount = $request->amount ?? 0;
+        $formatted = Helpers::format_currency($amount);
+        return response()->json($formatted, 200);
+    }
 }

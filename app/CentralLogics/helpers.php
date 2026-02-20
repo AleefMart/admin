@@ -1363,6 +1363,20 @@ class Helpers
 
     public static function currency_symbol()
     {
+        // Check if there's a selected currency in session (from country selector)
+        $selectedCurrency = session('selected_currency');
+        if ($selectedCurrency) {
+            $currency = Currency::where('currency_code', $selectedCurrency)->first();
+            if ($currency) {
+                $currentLocale = app()->getLocale();
+                if ($currentLocale === 'en' && $currency->currency_symbol && preg_match('/[\x{0600}-\x{06FF}]/u', $currency->currency_symbol)) {
+                    // If interface is English but currency has Arabic symbols, use currency code instead
+                    return $selectedCurrency;
+                }
+                return $currency->currency_symbol;
+            }
+        }
+
         if (!config('currency_symbol') ){
             $currency_symbol = Currency::where(['currency_code' => Helpers::currency_code()])->first()?->currency_symbol;
             
@@ -1386,8 +1400,19 @@ class Helpers
 
     public static function format_currency($value, $currencyCode = null, $symbolPosition = null)
     {
+        // Check if a specific currency code is provided
         if ($currencyCode) {
             $currency = Currency::where('currency_code', $currencyCode)->first();
+            if ($currency) {
+                $position = $symbolPosition ?? self::get_business_settings('currency_symbol_position') ?? 'left';
+                return $currency->formatAmount($value, $position);
+            }
+        }
+
+        // Check if there's a selected currency in session (from country selector)
+        $selectedCurrency = session('selected_currency');
+        if ($selectedCurrency) {
+            $currency = Currency::where('currency_code', $selectedCurrency)->first();
             if ($currency) {
                 $position = $symbolPosition ?? self::get_business_settings('currency_symbol_position') ?? 'left';
                 return $currency->formatAmount($value, $position);

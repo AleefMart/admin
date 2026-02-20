@@ -480,7 +480,18 @@
                                                     let delivery_amount = ({{ $maximum_shipping_charge }} > {{ $minimum_shipping_charge }} && original_delivery_charge + extra_charge > {{ $maximum_shipping_charge }} ? {{ $maximum_shipping_charge }} : original_delivery_charge + extra_charge);
                                                     let delivery_charge =Math.round(( delivery_amount + Number.EPSILON) * 100) / 100;
                                                 document.getElementById('delivery_fee').value = delivery_charge;
-                                                $('#delivery_fee').siblings('strong').html(delivery_charge + '{{ \App\CentralLogics\Helpers::currency_symbol() }}');
+                                                
+                                                // Format currency with proper symbol
+                                                $.get({
+                                                    url: '{{ route('vendor.pos.format-currency') }}',
+                                                    data: { amount: delivery_charge },
+                                                    success: function(formatted) {
+                                                        $('#delivery_fee').siblings('strong').html(formatted);
+                                                    },
+                                                    error: function() {
+                                                        $('#delivery_fee').siblings('strong').html(delivery_charge + ' {{ \App\CentralLogics\Helpers::currency_symbol() }}');
+                                                    }
+                                                });
 
                                                 },
                                                 error:function(){
@@ -490,7 +501,18 @@
                                                 ({{ $maximum_shipping_charge }} > {{ $minimum_shipping_charge }} && original_delivery_charge  > {{ $maximum_shipping_charge }} ? {{ $maximum_shipping_charge }} : original_delivery_charge)
                                                 + Number.EPSILON) * 100) / 100;
                                                 document.getElementById('delivery_fee').value = delivery_charge;
-                                                $('#delivery_fee').siblings('strong').html(delivery_charge + '{{ \App\CentralLogics\Helpers::currency_symbol() }}');
+                                                
+                                                // Format currency with proper symbol
+                                                $.get({
+                                                    url: '{{ route('vendor.pos.format-currency') }}',
+                                                    data: { amount: delivery_charge },
+                                                    success: function(formatted) {
+                                                        $('#delivery_fee').siblings('strong').html(formatted);
+                                                    },
+                                                    error: function() {
+                                                        $('#delivery_fee').siblings('strong').html(delivery_charge + ' {{ \App\CentralLogics\Helpers::currency_symbol() }}');
+                                                    }
+                                                });
                                                 }
                                             });
                                         });

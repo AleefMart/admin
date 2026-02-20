@@ -36,6 +36,7 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
                 Route::post('order', 'POSController@place_order')->name('order');
                 Route::post('customer-store', 'POSController@customer_store')->name('customer-store');
                 Route::get('data', 'POSController@extra_charge')->name('extra_charge');
+                Route::get('format-currency', 'POSController@format_currency')->name('format-currency');
             });
         });
 

@@ -382,8 +382,7 @@ if (isset($cart['paid'])) {
                                     <input type="hidden" name="distance" id="distance">
                                     <input type="hidden" name="delivery_fee" id="delivery_fee"
                                         value="{{ $old ? $old['delivery_fee'] : '' }}">
-                                    <strong>{{ $old ? $old['delivery_fee'] : 0 }}
-                                        {{ \App\CentralLogics\Helpers::currency_symbol() }}</strong>
+                                    <strong>{!! $old ? \App\CentralLogics\Helpers::format_currency($old['delivery_fee']) : \App\CentralLogics\Helpers::format_currency(0) !!}</strong>
                                 </div>
                             </div>
                             <input id="pac-input" class="controls rounded initial-8"
