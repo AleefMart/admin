@@ -393,6 +393,7 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
 
             //Loyalty
             Route::group(['prefix'=>'loyalty-point'], function() {
+                Route::get('balance', 'LoyaltyPointController@get_loyalty_points');
                 Route::post('point-transfer', 'LoyaltyPointController@point_transfer');
                 Route::get('transactions', 'LoyaltyPointController@transactions');
             });

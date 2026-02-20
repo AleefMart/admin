@@ -1323,6 +1323,13 @@ class Helpers
     public static function format_currency_by_country($value, $symbolPosition = 'left')
     {
         $selectedCurrency = session('selected_currency', 'AED');
+        $defaultCurrency = self::currency_code(); // Get system default currency
+        
+        // Convert amount if currencies are different
+        if ($selectedCurrency && $selectedCurrency !== $defaultCurrency) {
+            $value = self::convert_currency_amount($value, $defaultCurrency, $selectedCurrency);
+        }
+        
         $currency = Currency::where('currency_code', $selectedCurrency)->first();
         
         if (!$currency) {
