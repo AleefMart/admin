@@ -10,6 +10,7 @@
     <div class="content container-fluid">
         @if(auth('admin')->user()->role_id == 1)
         @php($mod = \App\Models\Module::find(Config::get('module.current_module_id')))
+        @if($mod)
         <!-- Page Header -->
         <div class="page-header">
             <div class="row align-items-center py-2">
@@ -23,6 +24,15 @@
                         </div>
                     </div>
                 </div>
+        @else
+        <!-- Page Header -->
+        <div class="page-header">
+            <div class="row align-items-center py-2">
+                <div class="col-sm mb-2 mb-sm-0">
+                    <h1 class="page-header-title mb-0">{{translate('messages.Dashboard')}}</h1>
+                    <p class="page-header-text m-0">{{translate('messages.Please select a valid module')}}</p>
+                </div>
+        @endif
 
                 <div class="col-sm-auto min--280">
                     <select name="zone_id" class="form-control js-select2-custom fetch_data_zone_wise">
