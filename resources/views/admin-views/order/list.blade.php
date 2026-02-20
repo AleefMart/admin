@@ -30,6 +30,20 @@
             <!-- End Row -->
         </div>
         <!-- End Page Header -->
+        
+        <!-- TEMPORARY DEBUG INFO - REMOVE AFTER TESTING -->
+        <div class="alert alert-info mb-3">
+            <strong>🔍 Currency Debug Info:</strong><br>
+            <small>
+                Selected Country: <strong>{{ session('selected_country', 'NOT SET') }}</strong><br>
+                Selected Currency: <strong>{{ session('selected_currency', 'NOT SET') }}</strong><br>
+                Config Currency: <strong>{{ config('currency', 'NOT SET') }}</strong><br>
+                Test Format (100): <strong>{!! \App\CentralLogics\Helpers::format_currency(100) !!}</strong><br>
+                Currency Symbol: <strong>{{ \App\CentralLogics\Helpers::currency_symbol() }}</strong>
+            </small>
+        </div>
+        <!-- END DEBUG INFO -->
+        
         <!-- Card -->
         <div class="card">
             <!-- Header -->

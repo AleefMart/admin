@@ -1377,6 +1377,7 @@ class Helpers
             }
         }
 
+        // Only use config cache if no session currency is set
         if (!config('currency_symbol') ){
             $currency_symbol = Currency::where(['currency_code' => Helpers::currency_code()])->first()?->currency_symbol;
             

@@ -13,6 +13,7 @@
         <!-- Page Header -->
         <div class="page-header">
             <div class="row align-items-center py-2">
+                @if($mod)
                 <div class="col-sm mb-2 mb-sm-0">
                     <div class="d-flex align-items-center">
                         <img class="onerror-image" data-onerror-image="{{public_asset('assets/admin/img/grocery.svg')}}" src="{{$mod->icon_full_url }}"
@@ -23,6 +24,12 @@
                         </div>
                     </div>
                 </div>
+                @else
+                <div class="col-sm mb-2 mb-sm-0">
+                    <h1 class="page-header-title mb-0">{{translate('messages.Dashboard')}}</h1>
+                    <p class="page-header-text m-0">{{translate('messages.Please select a valid module')}}</p>
+                </div>
+                @endif
 
                 <div class="col-sm-auto min--280">
                     <select name="zone_id" class="form-control js-select2-custom fetch_data_zone_wise">
