@@ -294,7 +294,7 @@
                                     <td>
                                         <div class="text-right mw--85px">
                                             <div>
-                                                {{ \App\CentralLogics\Helpers::number_format_short($order['order_amount'] - $order->additional_charge - $order['dm_tips']-$order['total_tax_amount']-$order['delivery_charge']+$order['coupon_discount_amount'] + $order['store_discount_amount'] + $order['ref_bonus_amount'] - $order['extra_packaging_amount'] +$order['flash_admin_discount_amount'] +$order['flash_store_discount_amount'] ) }}
+                                                {{ \App\CentralLogics\Helpers::number_format_short_by_country($order['order_amount'] - $order->additional_charge - $order['dm_tips']-$order['total_tax_amount']-$order['delivery_charge']+$order['coupon_discount_amount'] + $order['store_discount_amount'] + $order['ref_bonus_amount'] - $order['extra_packaging_amount'] +$order['flash_admin_discount_amount'] +$order['flash_store_discount_amount'] ) }}
                                             </div>
                                             @if ($order->payment_status == 'paid')
                                                 <strong class="text-success">
@@ -308,33 +308,33 @@
                                         </div>
                                     </td>
                                     <td class="text-center mw--85px">
-                                        {{ \App\CentralLogics\Helpers::number_format_short($order->details()->sum(DB::raw('discount_on_item * quantity')) + $order['flash_admin_discount_amount'] +$order['flash_store_discount_amount'] ) }}
+                                        {{ \App\CentralLogics\Helpers::number_format_short_by_country($order->details()->sum(DB::raw('discount_on_item * quantity')) + $order['flash_admin_discount_amount'] +$order['flash_store_discount_amount'] ) }}
                                     </td>
                                     <td class="text-center mw--85px">
-                                        {{ \App\CentralLogics\Helpers::number_format_short($order['coupon_discount_amount']) }}
+                                        {{ \App\CentralLogics\Helpers::number_format_short_by_country($order['coupon_discount_amount']) }}
                                     </td>
                                     <td class="text-center mw--85px">
-                                        {{ \App\CentralLogics\Helpers::number_format_short($order['ref_bonus_amount']) }}
+                                        {{ \App\CentralLogics\Helpers::number_format_short_by_country($order['ref_bonus_amount']) }}
                                     </td>
                                     <td class="text-center mw--85px">
-                                        {{ \App\CentralLogics\Helpers::number_format_short($order['coupon_discount_amount'] + $order['store_discount_amount'] + $order['ref_bonus_amount'])  }}
+                                        {{ \App\CentralLogics\Helpers::number_format_short_by_country($order['coupon_discount_amount'] + $order['store_discount_amount'] + $order['ref_bonus_amount'])  }}
                                     </td>
                                     <td class="text-center mw--85px white-space-nowrap">
-                                        {{ \App\CentralLogics\Helpers::number_format_short($order['total_tax_amount']) }}
+                                        {{ \App\CentralLogics\Helpers::number_format_short_by_country($order['total_tax_amount']) }}
                                     </td>
                                     <td class="text-center mw--85px">
-                                        {{ \App\CentralLogics\Helpers::number_format_short($order['delivery_charge']) }}
+                                        {{ \App\CentralLogics\Helpers::number_format_short_by_country($order['delivery_charge']) }}
                                     </td>
                                     <td class="text-center mw--85px">
-                                        {{ \App\CentralLogics\Helpers::number_format_short($order['additional_charge']) }}
+                                        {{ \App\CentralLogics\Helpers::number_format_short_by_country($order['additional_charge']) }}
                                     </td>
                                     <td class="text-center mw--85px">
-                                        {{ \App\CentralLogics\Helpers::number_format_short($order['extra_packaging_amount']) }}
+                                        {{ \App\CentralLogics\Helpers::number_format_short_by_country($order['extra_packaging_amount']) }}
                                     </td>
                                     <td>
                                         <div class="text-right mw--85px">
                                             <div>
-                                                {{ \App\CentralLogics\Helpers::number_format_short($order['order_amount']) }}
+                                                {{ \App\CentralLogics\Helpers::number_format_short_by_country($order['order_amount']) }}
                                             </div>
                                             @if ($order->payment_status == 'paid')
                                                 <strong class="text-success">

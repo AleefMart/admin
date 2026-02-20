@@ -2798,6 +2798,62 @@ class Helpers
 
         return $currency_symbol_position == 'right' ? $formattedNumber.$suffix . ' ' . self::currency_symbol() : self::currency_symbol() . ' ' . $formattedNumber.$suffix;
     }
+
+    public static function number_format_short_by_country( $n ) {
+        if ($n < 900) {
+            // 0 - 900
+            $n = $n;
+            $suffix = '';
+        } else if ($n < 900000) {
+            // 0.9k-850k
+            $n = $n / 1000;
+            $suffix = 'K';
+        } else if ($n < 900000000) {
+            // 0.9m-850m
+            $n = $n / 1000000;
+            $suffix = 'M';
+        } else if ($n < 900000000000) {
+            // 0.9b-850b
+            $n = $n / 1000000000;
+            $suffix = 'B';
+        } else {
+            // 0.9t+
+            $n = $n / 1000000000000;
+            $suffix = 'T';
+        }
+
+        $selectedCurrency = session('selected_currency', 'AED');
+        $currency = Currency::where('currency_code', $selectedCurrency)->first();
+        
+        if (!$currency) {
+            return self::number_format_short($n);
+        }
+
+        $currency_symbol_position = self::get_business_settings('currency_symbol_position') ?? 'left';
+
+        // Format numbers based on current locale
+        $currentLocale = app()->getLocale();
+        if ($currentLocale === 'ar') {
+            // For Arabic, use Arabic-Indic numerals
+            $formattedNumber = self::convertToArabicNumerals(number_format($n, config('round_up_to_digit')));
+        } else {
+            // For English and other languages, force English numerals
+            app()->setLocale('en');
+            $formattedNumber = number_format($n, config('round_up_to_digit'));
+            app()->setLocale($currentLocale);
+        }
+
+        $symbol = $currency->currency_symbol;
+        
+        // Handle currency symbol based on interface language
+        if ($currentLocale === 'en' && $symbol && preg_match('/[\x{0600}-\x{06FF}]/u', $symbol)) {
+            // If interface is English but currency has Arabic symbols, use currency code instead
+            $symbol = $selectedCurrency;
+        }
+
+        return $currency_symbol_position == 'right' ? $formattedNumber.$suffix . ' ' . $symbol : $symbol . ' ' . $formattedNumber.$suffix;
+    }
+
     // public static function export_attributes($collection){
     //     $data = [];
     //     foreach($collection as $key=>$item){

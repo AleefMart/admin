@@ -27,7 +27,7 @@
         <div class="disbursement-report mb-20">
             <div class="__card-3 rebursement-item">
                 <img src="{{public_asset('assets/admin/img/report/new/trx1.png')}}" class="icon" alt="report/new">
-                <h3 class="title text-008958">{{\App\CentralLogics\Helpers::format_currency($pending)}}
+                <h3 class="title text-008958">{{\App\CentralLogics\Helpers::format_currency_by_country($pending)}}
                 </h3>
                 <h6 class="subtitle">{{ translate('Pending_Disbursements') }}</h6>
                 <div class="info-icon" data-toggle="tooltip" data-placement="top" data-original-title="{{ translate('All_the_pending_disbursement_requests_that_require_admin’s_action_(complete/cancel).') }}">
@@ -37,7 +37,7 @@
 
             <div class="__card-3 rebursement-item">
                 <img src="{{public_asset('assets/admin/img/report/new/trx5.png')}}" class="icon" alt="report/new">
-                <h3 class="title text-FF7E0D">{{\App\CentralLogics\Helpers::format_currency($completed)}}
+                <h3 class="title text-FF7E0D">{{\App\CentralLogics\Helpers::format_currency_by_country($completed)}}
                 </h3>
                 <h6 class="subtitle">{{ translate('Completed_Disbursements') }}</h6>
                 <div class="info-icon" data-toggle="tooltip" data-placement="top" data-original-title="{{ translate('The_amount_of_disbursement_is_completed.') }}">
@@ -47,7 +47,7 @@
 
             <div class="__card-3 rebursement-item">
                 <img src="{{public_asset('assets/admin/img/report/new/trx3.png')}}" class="icon" alt="report/new">
-                <h3 class="title text-FF5A54">{{\App\CentralLogics\Helpers::format_currency($canceled)}}
+                <h3 class="title text-FF5A54">{{\App\CentralLogics\Helpers::format_currency_by_country($canceled)}}
                 </h3>
                 <h6 class="subtitle">{{ translate('Canceled_Transactions') }}</h6>
                 <div class="info-icon" data-toggle="tooltip" data-placement="top" data-original-title="{{ translate('See_all_the_canceled_disbursement_amounts_here.') }}">
@@ -266,7 +266,7 @@
                                 {{ \App\CentralLogics\Helpers::time_date_format($disbursement->created_at)  }}
                             </td>
                             <td>
-                                {{\App\CentralLogics\Helpers::format_currency($disbursement['disbursement_amount'])}}
+                                {{\App\CentralLogics\Helpers::format_currency_by_country($disbursement['disbursement_amount'])}}
                             </td>
                             <td>
                                 <div>
@@ -357,7 +357,7 @@
                                                                 </li>
                                                                 <li class="d-flex flex-wrap">
                                                                     <span class="name">{{ translate('amount') }}</span>
-                                                                    <strong>{{\App\CentralLogics\Helpers::format_currency($disbursement['disbursement_amount'])}}</strong>
+                                                                    <strong>{{\App\CentralLogics\Helpers::format_currency_by_country($disbursement['disbursement_amount'])}}</strong>
                                                                 </li>
                                                                 @forelse(json_decode($disbursement->withdraw_method->method_fields, true) as $key=> $item)
                                                                     <li class="d-flex flex-wrap">
@@ -433,7 +433,7 @@
                                                                     </li>
                                                                     <li class="d-flex flex-wrap">
                                                                         <span class="name">{{ translate('amount') }}</span>
-                                                                        <strong>{{\App\CentralLogics\Helpers::format_currency($disbursement['disbursement_amount'])}}</strong>
+                                                                        <strong>{{\App\CentralLogics\Helpers::format_currency_by_country($disbursement['disbursement_amount'])}}</strong>
                                                                     </li>
                                                                     @forelse(json_decode($disbursement->withdraw_method?->method_fields, true) ?? [] as $key=> $item)
                                                                         <li class="d-flex flex-wrap">
