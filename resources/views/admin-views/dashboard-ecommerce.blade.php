@@ -116,19 +116,19 @@
                                 <div class="text-primary font-weight-bold">
                                     {{ $currency ? $currency->currency_code : 'AED' }}
                                 </div>
-                                <small class="text-muted">{{ translate('Currency Code') }}</small>
+                                <small class="text-muted">{{ translate('messages.currency') }} {{ translate('messages.code') }}</small>
                             </div>
                             <div class="mr-3">
                                 <div class="text-success font-weight-bold">
                                     {{ $currency ? $currency->currency_symbol : 'د.إ' }}
                                 </div>
-                                <small class="text-muted">{{ translate('Symbol') }}</small>
+                                <small class="text-muted">{{ translate('messages.symbol') }}</small>
                             </div>
                             <div>
                                 <div class="text-info font-weight-bold">
                                     {{ $currency ? number_format($currency->exchange_rate, 4) : '1.0000' }}
                                 </div>
-                                <small class="text-muted">{{ translate('Exchange Rate') }}</small>
+                                <small class="text-muted">{{ translate('messages.exchange') }} {{ translate('messages.rate') }}</small>
                             </div>
                         </div>
                     </div>

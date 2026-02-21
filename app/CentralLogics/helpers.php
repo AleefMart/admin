@@ -1411,8 +1411,21 @@ class Helpers
         }
 
         // Check if there's a selected currency in session (from country selector)
+        // This will convert the amount from default currency to selected currency
         $selectedCurrency = session('selected_currency');
-        if ($selectedCurrency) {
+        $defaultCurrency = self::currency_code(); // Get system default currency
+        
+        if ($selectedCurrency && $selectedCurrency !== $defaultCurrency) {
+            // Convert the amount from default currency to selected currency
+            $convertedValue = self::convert_currency_amount($value, $defaultCurrency, $selectedCurrency);
+            
+            $currency = Currency::where('currency_code', $selectedCurrency)->first();
+            if ($currency) {
+                $position = $symbolPosition ?? self::get_business_settings('currency_symbol_position') ?? 'left';
+                return $currency->formatAmount($convertedValue, $position);
+            }
+        } elseif ($selectedCurrency) {
+            // Same currency, no conversion needed
             $currency = Currency::where('currency_code', $selectedCurrency)->first();
             if ($currency) {
                 $position = $symbolPosition ?? self::get_business_settings('currency_symbol_position') ?? 'left';
@@ -1443,6 +1456,34 @@ class Helpers
         return $currency_symbol_position == 'right' ? $formattedNumber . ' ' . self::currency_symbol() : self::currency_symbol() . ' ' . $formattedNumber;
     }
 
+    /**
+     * Convert currency amount from one currency to another
+     */
+    public static function convert_currency_amount($amount, $fromCurrency, $toCurrency)
+    {
+        if ($fromCurrency === $toCurrency) {
+            return $amount;
+        }
+
+        $fromCurrencyData = Currency::where('currency_code', $fromCurrency)->first();
+        $toCurrencyData = Currency::where('currency_code', $toCurrency)->first();
+
+        if (!$fromCurrencyData || !$toCurrencyData) {
+            return $amount; // Return original if currencies not found
+        }
+
+        // Convert to base currency (assuming exchange_rate is relative to a base currency)
+        // If from currency rate is 85 (85 BDT = 1 base), then 1 BDT = 1/85 base
+        // If to currency rate is 3.67 (3.67 AED = 1 base), then 1 base = 3.67 AED
+        
+        // Convert amount to base currency first
+        $amountInBase = $amount / $fromCurrencyData->exchange_rate;
+        
+        // Then convert from base to target currency
+        $convertedAmount = $amountInBase * $toCurrencyData->exchange_rate;
+
+        return $convertedAmount;
+    }
     /**
      * Get all active currencies
      */
