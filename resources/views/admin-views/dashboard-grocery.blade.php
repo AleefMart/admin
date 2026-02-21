@@ -9,7 +9,9 @@
 @section('content')
     <div class="content container-fluid">
         @if(auth('admin')->user()->role_id == 1)
-        @php($mod = \App\Models\Module::find(Config::get('module.current_module_id')))
+        @php
+            $mod = \App\Models\Module::find(Config::get('module.current_module_id'));
+        @endphp
         <!-- Page Header -->
         <div class="page-header">
             <div class="row align-items-center py-2">
