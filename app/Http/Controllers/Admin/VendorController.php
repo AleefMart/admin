@@ -138,6 +138,15 @@ class VendorController extends Controller
         $store->is_affiliate_enable = isset($request->is_affiliate_enable) ? true : false;
         $store->delivery_time = $request->minimum_delivery_time .'-'. $request->maximum_delivery_time.' '.$request->delivery_time_type;
         $store->module_id = Config::get('module.current_module_id');
+        
+        // Set country_code from session or default country
+        if (session('selected_country') && session('selected_country') !== 'all') {
+            $store->country_code = session('selected_country');
+        } else {
+            // Fallback to default country
+            $defaultCountry = \App\Models\Country::where('is_default', true)->first();
+            $store->country_code = $defaultCountry ? $defaultCountry->iso2 : 'AE';
+        }
         try {
             $store->save();
             $store->module->increment('stores_count');
@@ -281,7 +290,21 @@ class VendorController extends Controller
         $store->latitude = $request->latitude;
         $store->longitude = $request->longitude;
         $store->zone_id = $request->zone_id;
-        $store->country_code = $request->country_code;
+        
+        // Update country_code with fallback logic
+        if ($request->has('country_code') && $request->country_code) {
+            $store->country_code = $request->country_code;
+        } elseif (!$store->country_code) {
+            // If country_code is not set, try to get from session
+            if (session('selected_country') && session('selected_country') !== 'all') {
+                $store->country_code = session('selected_country');
+            } else {
+                // Fallback to default country
+                $defaultCountry = \App\Models\Country::where('is_default', true)->first();
+                $store->country_code = $defaultCountry ? $defaultCountry->iso2 : 'AE';
+            }
+        }
+        
         $store->currency_code = $request->currency_code;
         $store->tax = $request->tax;
         $store->is_affiliate_enable = $request->is_affiliate_enable ? true : false;
