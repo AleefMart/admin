@@ -1,8 +1,14 @@
 ﻿<!DOCTYPE html>
 <?php
 
-$country=\App\Models\BusinessSetting::where('key','country')->first();
-$countryCode= strtolower($country?$country->value:'auto');
+// Get selected country from session, fallback to business setting, then to 'ae' (UAE)
+$selectedCountry = session('selected_country', null);
+if ($selectedCountry && $selectedCountry !== 'all') {
+    $countryCode = strtolower($selectedCountry);
+} else {
+    $country = \App\Models\BusinessSetting::where('key','country')->first();
+    $countryCode = strtolower($country ? $country->value : 'ae');
+}
 ?>
 <html dir="{{ session()->get('site_direction') }}" lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="{{session()->get('site_direction') === 'rtl'?'active':'' }}">
 <head>
