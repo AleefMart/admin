@@ -9180,10 +9180,26 @@ body > .initial-38-1 {
 
 .navbar-nav .dropdown-menu.lang-menu {
     position: absolute;
+    z-index: 1050;
+}
+
+.navbar-nav .dropdown-menu.country-menu {
+    position: absolute;
+    z-index: 1050;
+}
+
+.navbar-expand-lg .navbar-nav .dropdown-menu {
+    position: absolute;
 }
 
 @media (max-width: 575px) {
     .navbar-nav .dropdown-menu.lang-menu {
+        left: unset;
+        right: 0;
+        padding-left: 10px !important;
+        padding-right: 10px !important;
+    }
+    .navbar-nav .dropdown-menu.country-menu {
         left: unset;
         right: 0;
         padding-left: 10px !important;
@@ -13808,4 +13824,58 @@ video#VisaChipCardVideo {
 
 .navbar-vertical-aside-mini-mode .promo-card {
     display: none;
+}
+
+/* Fix for country and language dropdown visibility */
+.navbar-nav .topbar-text.dropdown {
+    position: relative;
+}
+
+.navbar-nav .dropdown-menu.country-menu,
+.navbar-nav .dropdown-menu.lang-menu {
+    position: absolute !important;
+    z-index: 10050 !important;
+    display: none;
+    min-width: 200px;
+    max-height: 400px;
+    overflow-y: auto;
+    background: white;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+    margin-top: 5px;
+}
+
+.navbar-nav .dropdown-menu.country-menu.show,
+.navbar-nav .dropdown-menu.lang-menu.show {
+    display: block !important;
+}
+
+.navbar-nav .dropdown-menu.country-menu .dropdown-item,
+.navbar-nav .dropdown-menu.lang-menu .dropdown-item {
+    padding: 8px 16px;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.navbar-nav .dropdown-menu.country-menu .dropdown-item:hover,
+.navbar-nav .dropdown-menu.lang-menu .dropdown-item:hover {
+    background-color: #f8f9fa;
+}
+
+/* Ensure navbar doesn't clip dropdowns */
+#header,
+.navbar,
+.navbar-nav-wrap,
+.navbar-nav-wrap-content-right {
+    overflow: visible !important;
+}
+
+/* Fix for navbar items with dropdowns */
+.navbar-nav .nav-item.max-sm-m-0 {
+    position: relative;
+}
+
+.navbar-nav .hs-unfold {
+    position: relative;
 }
