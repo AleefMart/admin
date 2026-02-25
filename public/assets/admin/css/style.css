@@ -7176,7 +7176,7 @@ ul.delivery--information-single li:not(:last-child) {
     column-gap: 38px;
     flex-wrap: nowrap;
     overflow-x: auto;
-    overflow-y: hidden;
+    overflow-y: visible !important;
     -webkit-overflow-scrolling: touch;
     scrollbar-width: none; /* Firefox */
     -ms-overflow-style: none; /* IE and Edge */
@@ -7210,7 +7210,7 @@ ul.delivery--information-single li:not(:last-child) {
         column-gap: 8px;
         padding-inline-start: 6px;
         overflow-x: auto;
-        overflow-y: hidden;
+        overflow-y: visible !important;
         flex-wrap: nowrap;
         -webkit-overflow-scrolling: touch;
     }
@@ -13831,6 +13831,23 @@ video#VisaChipCardVideo {
     position: relative;
 }
 
+/* Fix dropdown button text being cut off */
+.navbar-nav .topbar-link.dropdown-toggle,
+.navbar-nav .topbar-link.country-selector-btn {
+    display: flex !important;
+    align-items: center !important;
+    padding: 8px 12px !important;
+    min-height: 40px !important;
+    line-height: 1.5 !important;
+    white-space: nowrap !important;
+}
+
+.navbar-nav .topbar-link.dropdown-toggle span,
+.navbar-nav .topbar-link.country-selector-btn span {
+    display: inline-block !important;
+    vertical-align: middle !important;
+}
+
 .navbar-nav .dropdown-menu.country-menu,
 .navbar-nav .dropdown-menu.lang-menu {
     position: absolute !important;
@@ -13863,19 +13880,29 @@ video#VisaChipCardVideo {
     background-color: #f8f9fa;
 }
 
-/* Ensure navbar doesn't clip dropdowns */
+/* Ensure navbar doesn't clip dropdowns and buttons */
 #header,
 .navbar,
 .navbar-nav-wrap,
-.navbar-nav-wrap-content-right {
+.navbar-nav-wrap-content-right,
+.navbar-nav {
     overflow: visible !important;
 }
 
 /* Fix for navbar items with dropdowns */
 .navbar-nav .nav-item.max-sm-m-0 {
     position: relative;
+    display: flex !important;
+    align-items: center !important;
 }
 
 .navbar-nav .hs-unfold {
     position: relative;
+    display: flex !important;
+    align-items: center !important;
+}
+
+/* Ensure navbar list items don't clip content */
+.navbar-nav > li {
+    overflow: visible !important;
 }
