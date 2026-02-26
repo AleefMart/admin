@@ -305,7 +305,7 @@
         data-original-title="{{translate('messages.select_zone_for_map')}}"><img src="{{public_asset('assets/admin/img/info-circle.svg')}}" alt="{{translate('messages.select_zone_for_map')}}"></span></label>
                                         <select name="zone_id" id="choice_zones" data-placeholder="{{translate('messages.select_zone')}}"
                                                 class="form-control js-select2-custom get_zone_data">
-                                            @foreach(\App\Models\Zone::active()->get() as $zone)
+                                            @foreach(\App\Models\Zone::byCountry(session('selected_country'))->active()->get() as $zone)
                                                 @if(isset(auth('admin')->user()->zone_id))
                                                     @if(auth('admin')->user()->zone_id == $zone->id)
                                                         <option value="{{$zone->id}}" {{$store->zone_id == $zone->id? 'selected': ''}}>{{$zone->name}}</option>

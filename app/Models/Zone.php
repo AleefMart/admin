@@ -129,6 +129,41 @@ class Zone extends Model
         return $query->whereRaw("ST_Distance_Sphere(coordinates, POINT({$abc}))");
     }
 
+    /**
+     * Scope to filter zones by country
+     */
+    public function scopeByCountry($query, $countryCode = null)
+    {
+        if (!$countryCode || $countryCode === 'all') {
+            return $query;
+        }
+        return $query->where('country', $countryCode);
+    }
+
+    /**
+     * Get zones for selected country from session
+     */
+    public static function getBySelectedCountry()
+    {
+        $selectedCountry = session('selected_country', null);
+        
+        if ($selectedCountry && $selectedCountry !== 'all') {
+            return static::where('country', $selectedCountry)
+                        ->where('status', 1)
+                        ->get();
+        }
+        
+        return static::where('status', 1)->get();
+    }
+
+    /**
+     * Relationship to Country
+     */
+    public function countryRelation()
+    {
+        return $this->belongsTo(\App\Models\Country::class, 'country', 'iso2');
+    }
+
     protected static function booted(): void
     {
         static::addGlobalScope(new ZoneScope);

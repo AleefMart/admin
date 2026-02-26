@@ -139,8 +139,10 @@ class VendorController extends Controller
         $store->delivery_time = $request->minimum_delivery_time .'-'. $request->maximum_delivery_time.' '.$request->delivery_time_type;
         $store->module_id = Config::get('module.current_module_id');
         
-        // Set country_code from session or default country
-        if (session('selected_country') && session('selected_country') !== 'all') {
+        // Set country_code from zone or session
+        if ($zone && $zone->country) {
+            $store->country_code = $zone->country;
+        } elseif (session('selected_country') && session('selected_country') !== 'all') {
             $store->country_code = session('selected_country');
         } else {
             // Fallback to default country

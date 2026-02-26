@@ -221,7 +221,7 @@
                                         <select name="zone_id" id="choice_zones" required
                                                 class="form-control js-select2-custom"  data-placeholder="{{translate('messages.select_zone')}}">
                                                 <option value="" selected disabled>{{translate('messages.select_zone')}}</option>
-                                            @foreach(\App\Models\Zone::active()->get() as $zone)
+                                            @foreach(\App\Models\Zone::byCountry(session('selected_country'))->active()->get() as $zone)
                                                 @if(isset(auth('admin')->user()->zone_id))
                                                     @if(auth('admin')->user()->zone_id == $zone->id)
                                                         <option value="{{$zone->id}}">{{$zone->name}}</option>
