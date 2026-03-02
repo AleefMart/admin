@@ -108,6 +108,22 @@
                                 @endif
                                 </div>
 
+                                @php
+                                    $selectedCountryCode = session('selected_country', 'all');
+                                    $countries = \App\Models\Country::active()->orderBy('name')->get();
+                                    $selectedCountryId = null;
+                                    
+                                    if ($selectedCountryCode && $selectedCountryCode !== 'all') {
+                                        $selectedCountry = $countries->firstWhere('iso2', $selectedCountryCode);
+                                        $selectedCountryId = $selectedCountry ? $selectedCountry->id : null;
+                                    }
+                                    
+                                    if (!$selectedCountryId) {
+                                        $defaultCountry = $countries->firstWhere('is_default', true);
+                                        $selectedCountryId = $defaultCountry ? $defaultCountry->id : null;
+                                    }
+                                @endphp
+                                
                                 <div class="row mb-3">
                                     <div class="form-group col-md-6">
                                         <label class="input-label" for="country_id">
@@ -115,21 +131,6 @@
                                             <span class="text-danger">*</span>
                                         </label>
                                         <select name="country_id" id="country_id" class="form-control js-select2-custom" required>
-                                            @php
-                                                $selectedCountryCode = session('selected_country', 'all');
-                                                $countries = \App\Models\Country::active()->orderBy('name')->get();
-                                                $selectedCountryId = null;
-                                                
-                                                if ($selectedCountryCode && $selectedCountryCode !== 'all') {
-                                                    $selectedCountry = $countries->firstWhere('iso2', $selectedCountryCode);
-                                                    $selectedCountryId = $selectedCountry ? $selectedCountry->id : null;
-                                                }
-                                                
-                                                if (!$selectedCountryId) {
-                                                    $defaultCountry = $countries->firstWhere('is_default', true);
-                                                    $selectedCountryId = $defaultCountry ? $defaultCountry->id : null;
-                                                }
-                                            @endphp
                                             <option value="">{{ translate('messages.select_country') }}</option>
                                             @foreach($countries as $country)
                                                 <option value="{{ $country->id }}" 
