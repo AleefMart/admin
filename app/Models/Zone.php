@@ -50,6 +50,7 @@ class Zone extends Model
         'country',
         'state',
         'city',
+        'currency_id',
         'coordinates',
         'status',
         'store_wise_topic',

@@ -48,12 +48,25 @@ class ZoneService
             }
         }
         
+        // Get currency_id from the selected country's currency_code
+        $currencyId = null;
+        if ($countryId) {
+            $country = \App\Models\Country::find($countryId);
+            if ($country && $country->currency_code) {
+                $currency = \DB::table('currencies')->where('currency_code', $country->currency_code)->first();
+                if ($currency) {
+                    $currencyId = $currency->id;
+                }
+            }
+        }
+        
         return [
             'name' => $request->name[array_search('default', $request->lang)],
             'display_name' => $request->display_name[array_search('default', $request->lang)],
             'country' => $countryId,
             'state' => $request->state_id ?? null,
             'city' => $request->city_id ?? null,
+            'currency_id' => $currencyId,
             'coordinates' => new Polygon([new LineString($polygon)]),
             'store_wise_topic' => 'zone_'.$zoneId.'_store',
             'customer_wise_topic' => 'zone_'.$zoneId.'_customer',
@@ -101,12 +114,25 @@ class ZoneService
             }
         }
         
+        // Get currency_id from the selected country's currency_code
+        $currencyId = null;
+        if ($countryId) {
+            $country = \App\Models\Country::find($countryId);
+            if ($country && $country->currency_code) {
+                $currency = \DB::table('currencies')->where('currency_code', $country->currency_code)->first();
+                if ($currency) {
+                    $currencyId = $currency->id;
+                }
+            }
+        }
+        
         return [
             'name' => $request->name[array_search('default', $request->lang)],
             'display_name' => $request->display_name[array_search('default', $request->lang)],
             'country' => $countryId,
             'state' => $request->state_id ?? null,
             'city' => $request->city_id ?? null,
+            'currency_id' => $currencyId,
             'store_wise_topic' => 'zone_'.$zoneId.'_store',
             'customer_wise_topic' => 'zone_'.$zoneId.'_customer',
             'deliveryman_wise_topic' => 'zone_'.$zoneId.'_delivery_man',
