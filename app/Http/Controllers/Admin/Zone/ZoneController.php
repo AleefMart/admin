@@ -299,7 +299,6 @@ class ZoneController extends BaseController
         }
 
         $states = \App\Models\State::where('country_id', $countryId)
-            ->where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name']);
 
@@ -322,7 +321,6 @@ class ZoneController extends BaseController
         }
 
         $cities = \App\Models\City::where('state_id', $stateId)
-            ->where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name']);
 

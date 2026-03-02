@@ -15,12 +15,10 @@ class State extends Model
         'name',
         'country_id',
         'country_code',
-        'state_code',
-        'is_active',
     ];
 
     protected $casts = [
-        'is_active' => 'boolean',
+        //
     ];
 
     /**
@@ -45,14 +43,6 @@ class State extends Model
     public function zones(): HasMany
     {
         return $this->hasMany(Zone::class);
-    }
-
-    /**
-     * Scope to get only active states
-     */
-    public function scopeActive($query)
-    {
-        return $query->where('is_active', true);
     }
 
     /**
