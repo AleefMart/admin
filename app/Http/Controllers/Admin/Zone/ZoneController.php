@@ -46,7 +46,25 @@ class ZoneController extends BaseController
         );
         $language = getWebConfig('language');
         $defaultLang = str_replace('_', '-', app()->getLocale());
-        return view(ZoneViewPath::INDEX[VIEW], compact('zones','language','defaultLang'));
+        
+        // Get countries for dropdown
+        $countries = \App\Models\Country::active()->orderBy('name')->get();
+        
+        // Get selected country from session
+        $selectedCountryCode = session('selected_country', 'all');
+        $selectedCountryId = null;
+        
+        if ($selectedCountryCode && $selectedCountryCode !== 'all') {
+            $selectedCountry = $countries->firstWhere('iso2', $selectedCountryCode);
+            $selectedCountryId = $selectedCountry ? $selectedCountry->id : null;
+        }
+        
+        if (!$selectedCountryId) {
+            $defaultCountry = $countries->firstWhere('is_default', true);
+            $selectedCountryId = $defaultCountry ? $defaultCountry->id : null;
+        }
+        
+        return view(ZoneViewPath::INDEX[VIEW], compact('zones','language','defaultLang','countries','selectedCountryId'));
     }
 
     public function add(ZoneAddRequest $request): JsonResponse
