@@ -108,6 +108,74 @@
                                 @endif
                                 </div>
 
+                                <div class="row mb-3">
+                                    <div class="form-group col-md-6">
+                                        <label class="input-label" for="country_id">
+                                            {{ translate('messages.country') }}
+                                            <span class="text-danger">*</span>
+                                        </label>
+                                        <select name="country_id" id="country_id" class="form-control js-select2-custom" required>
+                                            @php
+                                                $selectedCountryCode = session('selected_country', 'all');
+                                                $countries = \App\Models\Country::active()->orderBy('name')->get();
+                                                $selectedCountryId = null;
+                                                
+                                                if ($selectedCountryCode && $selectedCountryCode !== 'all') {
+                                                    $selectedCountry = $countries->firstWhere('iso2', $selectedCountryCode);
+                                                    $selectedCountryId = $selectedCountry ? $selectedCountry->id : null;
+                                                }
+                                                
+                                                if (!$selectedCountryId) {
+                                                    $defaultCountry = $countries->firstWhere('is_default', true);
+                                                    $selectedCountryId = $defaultCountry ? $defaultCountry->id : null;
+                                                }
+                                            @endphp
+                                            <option value="">{{ translate('messages.select_country') }}</option>
+                                            @foreach($countries as $country)
+                                                <option value="{{ $country->id }}" 
+                                                    data-currency-code="{{ $country->currency_code }}"
+                                                    data-currency-symbol="{{ $country->currency_symbol }}"
+                                                    {{ $selectedCountryId == $country->id ? 'selected' : '' }}>
+                                                    {{ $country->name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label class="input-label" for="state_id">
+                                            {{ translate('messages.state') }}
+                                        </label>
+                                        <select name="state_id" id="state_id" class="form-control js-select2-custom" disabled>
+                                            <option value="">{{ translate('messages.select_state') }}</option>
+                                        </select>
+                                        <small class="form-text text-muted">{{ translate('Select country first') }}</small>
+                                    </div>
+                                </div>
+
+                                <div class="row mb-3">
+                                    <div class="form-group col-md-6">
+                                        <label class="input-label" for="city_id">
+                                            {{ translate('messages.city') }}
+                                        </label>
+                                        <select name="city_id" id="city_id" class="form-control js-select2-custom" disabled>
+                                            <option value="">{{ translate('messages.select_city') }}</option>
+                                        </select>
+                                        <small class="form-text text-muted">{{ translate('Select state first') }}</small>
+                                    </div>
+
+                                    <div class="form-group col-md-6">
+                                        <label class="input-label" for="currency_display">
+                                            {{ translate('messages.currency') }}
+                                        </label>
+                                        <input type="text" id="currency_display" class="form-control" readonly 
+                                            placeholder="{{ translate('Auto-filled from country') }}">
+                                        <input type="hidden" name="currency_code" id="currency_code">
+                                        <input type="hidden" name="currency_symbol" id="currency_symbol">
+                                        <small class="form-text text-muted">{{ translate('Automatically set from selected country') }}</small>
+                                    </div>
+                                </div>
+
                                 <div class="form-group mb-3 d-none">
                                     <label class="input-label"
                                         for="exampleFormControlInput1">{{ translate('Coordinates') }}<span class="form-label-secondary" data-toggle="tooltip" data-placement="right"
@@ -688,5 +756,94 @@
                 lastpolygon.setMap(null);
                 $('#coordinates').val(null);
             })
+
+        // Cascading Dropdowns for Country -> State -> City -> Currency
+        $(document).ready(function() {
+            // When country changes
+            $('#country_id').on('change', function() {
+                const countryId = $(this).val();
+                const selectedOption = $(this).find('option:selected');
+                const currencyCode = selectedOption.data('currency-code');
+                const currencySymbol = selectedOption.data('currency-symbol');
+                
+                // Reset dependent dropdowns
+                $('#state_id').html('<option value="">{{ translate('messages.select_state') }}</option>').prop('disabled', true).trigger('change');
+                $('#city_id').html('<option value="">{{ translate('messages.select_city') }}</option>').prop('disabled', true).trigger('change');
+                
+                // Update currency
+                if (currencyCode && currencySymbol) {
+                    $('#currency_display').val(currencyCode + ' (' + currencySymbol + ')');
+                    $('#currency_code').val(currencyCode);
+                    $('#currency_symbol').val(currencySymbol);
+                } else {
+                    $('#currency_display').val('');
+                    $('#currency_code').val('');
+                    $('#currency_symbol').val('');
+                }
+                
+                if (!countryId) {
+                    return;
+                }
+                
+                // Load states for selected country using existing API
+                $.ajax({
+                    url: '{{ route('admin.zone.get-states-by-country') }}',
+                    type: 'GET',
+                    data: { country_id: countryId },
+                    success: function(response) {
+                        if (response.success && response.states.length > 0) {
+                            let options = '<option value="">{{ translate('messages.select_state') }}</option>';
+                            response.states.forEach(function(state) {
+                                options += `<option value="${state.id}">${state.name}</option>`;
+                            });
+                            $('#state_id').html(options).prop('disabled', false);
+                        } else {
+                            $('#state_id').html('<option value="">{{ translate('messages.no_states_available') }}</option>');
+                        }
+                    },
+                    error: function() {
+                        toastr.error('{{ translate('Failed to load states') }}');
+                    }
+                });
+            });
+            
+            // When state changes
+            $('#state_id').on('change', function() {
+                const stateId = $(this).val();
+                
+                // Reset city dropdown
+                $('#city_id').html('<option value="">{{ translate('messages.select_city') }}</option>').prop('disabled', true).trigger('change');
+                
+                if (!stateId) {
+                    return;
+                }
+                
+                // Load cities for selected state using existing API
+                $.ajax({
+                    url: '{{ route('admin.zone.get-cities-by-state') }}',
+                    type: 'GET',
+                    data: { state_id: stateId },
+                    success: function(response) {
+                        if (response.success && response.cities.length > 0) {
+                            let options = '<option value="">{{ translate('messages.select_city') }}</option>';
+                            response.cities.forEach(function(city) {
+                                options += `<option value="${city.id}">${city.name}</option>`;
+                            });
+                            $('#city_id').html(options).prop('disabled', false);
+                        } else {
+                            $('#city_id').html('<option value="">{{ translate('messages.no_cities_available') }}</option>');
+                        }
+                    },
+                    error: function() {
+                        toastr.error('{{ translate('Failed to load cities') }}');
+                    }
+                });
+            });
+            
+            // Trigger country change on page load if country is pre-selected
+            if ($('#country_id').val()) {
+                $('#country_id').trigger('change');
+            }
+        });
         </script>
 @endpush

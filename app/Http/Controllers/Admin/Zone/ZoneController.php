@@ -268,4 +268,77 @@ class ZoneController extends BaseController
         ]);
     }
 
+    public function getStatesByCountry(Request $request): JsonResponse
+    {
+        $countryId = $request->input('country_id');
+        
+        if (!$countryId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Country ID is required',
+                'states' => []
+            ]);
+        }
+
+        $states = \App\Models\State::where('country_id', $countryId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'state_code']);
+
+        return response()->json([
+            'success' => true,
+            'states' => $states
+        ]);
+    }
+
+    public function getCitiesByState(Request $request): JsonResponse
+    {
+        $stateId = $request->input('state_id');
+        
+        if (!$stateId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'State ID is required',
+                'cities' => []
+            ]);
+        }
+
+        $cities = \App\Models\City::where('state_id', $stateId)
+            ->where('is_active', true)
+            ->orderBy('name')
+            ->get(['id', 'name', 'city_code']);
+
+        return response()->json([
+            'success' => true,
+            'cities' => $cities
+        ]);
+    }
+
+    public function getCountryCurrency(Request $request): JsonResponse
+    {
+        $countryId = $request->input('country_id');
+        
+        if (!$countryId) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Country ID is required'
+            ]);
+        }
+
+        $country = \App\Models\Country::find($countryId);
+        
+        if (!$country) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Country not found'
+            ]);
+        }
+
+        return response()->json([
+            'success' => true,
+            'currency_code' => $country->currency_code,
+            'currency_symbol' => $country->currency_symbol
+        ]);
+    }
+
 }

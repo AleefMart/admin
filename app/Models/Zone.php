@@ -47,6 +47,11 @@ class Zone extends Model
     protected $fillable = [
         'name',
         'display_name',
+        'country',
+        'state_id',
+        'city_id',
+        'currency_code',
+        'currency_symbol',
         'coordinates',
         'status',
         'store_wise_topic',
@@ -166,6 +171,22 @@ class Zone extends Model
     public function countryRelation()
     {
         return $this->belongsTo(\App\Models\Country::class, 'country', 'id');
+    }
+
+    /**
+     * Relationship to State
+     */
+    public function state()
+    {
+        return $this->belongsTo(\App\Models\State::class, 'state_id', 'id');
+    }
+
+    /**
+     * Relationship to City
+     */
+    public function city()
+    {
+        return $this->belongsTo(\App\Models\City::class, 'city_id', 'id');
     }
 
     protected static function booted(): void

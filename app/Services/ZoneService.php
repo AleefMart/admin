@@ -24,9 +24,38 @@ class ZoneService
             $polygon[] = new Point($coords[0], $coords[1]);
         }
         $polygon[] = new Point($lastCord[0], $lastCord[1]);
+        
+        // Get country ID - priority: form input > session country > default country
+        $countryId = null;
+        if (isset($request->country_id) && $request->country_id) {
+            $countryId = $request->country_id;
+        } else {
+            // Try to get from session
+            $selectedCountryCode = session('selected_country');
+            if ($selectedCountryCode && $selectedCountryCode !== 'all') {
+                $country = \App\Models\Country::where('iso2', $selectedCountryCode)->first();
+                if ($country) {
+                    $countryId = $country->id;
+                }
+            }
+            
+            // Fallback to default country
+            if (!$countryId) {
+                $defaultCountry = \App\Models\Country::where('is_default', true)->first();
+                if ($defaultCountry) {
+                    $countryId = $defaultCountry->id;
+                }
+            }
+        }
+        
         return [
             'name' => $request->name[array_search('default', $request->lang)],
             'display_name' => $request->display_name[array_search('default', $request->lang)],
+            'country' => $countryId,
+            'state_id' => $request->state_id ?? null,
+            'city_id' => $request->city_id ?? null,
+            'currency_code' => $request->currency_code ?? null,
+            'currency_symbol' => $request->currency_symbol ?? null,
             'coordinates' => new Polygon([new LineString($polygon)]),
             'store_wise_topic' => 'zone_'.$zoneId.'_store',
             'customer_wise_topic' => 'zone_'.$zoneId.'_customer',
@@ -50,9 +79,38 @@ class ZoneService
             $polygon[] = new Point($coords[0], $coords[1]);
         }
         $polygon[] = new Point($lastCord[0], $lastCord[1]);
+        
+        // Get country ID - priority: form input > existing value > session country > default country
+        $countryId = null;
+        if (isset($request->country_id) && $request->country_id) {
+            $countryId = $request->country_id;
+        } else {
+            // Try to get from session
+            $selectedCountryCode = session('selected_country');
+            if ($selectedCountryCode && $selectedCountryCode !== 'all') {
+                $country = \App\Models\Country::where('iso2', $selectedCountryCode)->first();
+                if ($country) {
+                    $countryId = $country->id;
+                }
+            }
+            
+            // Fallback to default country
+            if (!$countryId) {
+                $defaultCountry = \App\Models\Country::where('is_default', true)->first();
+                if ($defaultCountry) {
+                    $countryId = $defaultCountry->id;
+                }
+            }
+        }
+        
         return [
             'name' => $request->name[array_search('default', $request->lang)],
             'display_name' => $request->display_name[array_search('default', $request->lang)],
+            'country' => $countryId,
+            'state_id' => $request->state_id ?? null,
+            'city_id' => $request->city_id ?? null,
+            'currency_code' => $request->currency_code ?? null,
+            'currency_symbol' => $request->currency_symbol ?? null,
             'store_wise_topic' => 'zone_'.$zoneId.'_store',
             'customer_wise_topic' => 'zone_'.$zoneId.'_customer',
             'deliveryman_wise_topic' => 'zone_'.$zoneId.'_delivery_man',
