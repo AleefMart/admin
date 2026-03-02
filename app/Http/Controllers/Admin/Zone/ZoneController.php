@@ -239,4 +239,33 @@ class ZoneController extends BaseController
         return response()->json($data);
     }
 
+    public function getZonesByCountry(Request $request): JsonResponse
+    {
+        $countryCode = $request->input('country_code', 'all');
+        
+        $zones = $this->zoneRepo->getListWhere(
+            orderBy: ['column' => 'name', 'direction' => 'asc']
+        );
+
+        // Apply country filter if not 'all'
+        if ($countryCode && $countryCode !== 'all') {
+            $zones = $zones->filter(function($zone) use ($countryCode) {
+                return $zone->countryRelation && $zone->countryRelation->iso2 === $countryCode;
+            });
+        }
+
+        $formattedZones = $zones->map(function($zone) {
+            return [
+                'id' => $zone->id,
+                'name' => $zone->name,
+                'display_name' => $zone->display_name ?? $zone->name,
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'zones' => $formattedZones
+        ]);
+    }
+
 }

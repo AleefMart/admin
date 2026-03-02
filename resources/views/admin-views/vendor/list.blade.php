@@ -8,6 +8,22 @@
 
 @section('content')
     <div class="content container-fluid">
+        <!-- Debug Info (Remove after testing) -->
+        @php
+            $debugSelectedCountry = session('selected_country', 'none');
+            $debugZones = \App\Models\Zone::byCountry($debugSelectedCountry)->get();
+            $debugAllZones = \App\Models\Zone::select('id', 'name', 'country')->get();
+        @endphp
+        <div class="alert alert-info" style="display:none;" id="debug-info">
+            <strong>Debug Info:</strong><br>
+            Selected Country: {{ $debugSelectedCountry }}<br>
+            Filtered Zones Count: {{ $debugZones->count() }}<br>
+            All Zones: {{ $debugAllZones->pluck('name')->implode(', ') }}<br>
+            Zone Countries: {{ $debugAllZones->pluck('country')->unique()->implode(', ') }}
+        </div>
+        <button class="btn btn-sm btn-warning mb-2" onclick="$('#debug-info').toggle()">Toggle Debug</button>
+        <!-- End Debug Info -->
+        
         <!-- Page Header -->
         <div class="page-header">
             <h1 class="page-header-title">
@@ -421,6 +437,73 @@
             $('.js-select2-custom').each(function () {
                 let select2 = $.HSCore.components.HSSelect2.init($(this));
             });
+        });
+
+        // Listen for country change event
+        $(document).on('countryChanged', function(e, countryCode) {
+            updateZoneDropdown(countryCode);
+        });
+
+        // Function to update zone dropdown based on selected country
+        function updateZoneDropdown(countryCode) {
+            const zoneSelect = $('select[name="zone_id"]');
+            
+            if (!zoneSelect.length) {
+                return; // Zone dropdown doesn't exist on this page
+            }
+
+            const currentZoneId = zoneSelect.val();
+            
+            // Show loading state
+            zoneSelect.prop('disabled', true);
+            
+            $.ajax({
+                url: '{{ route('admin.zone.get-by-country') }}',
+                type: 'GET',
+                data: { country_code: countryCode },
+                success: function(response) {
+                    if (response.success) {
+                        // Clear existing options except "All Zones"
+                        zoneSelect.find('option:not(:first)').remove();
+                        
+                        // Add new zone options
+                        response.zones.forEach(function(zone) {
+                            const option = new Option(zone.name, zone.id, false, false);
+                            zoneSelect.append(option);
+                        });
+                        
+                        // Trigger select2 update
+                        zoneSelect.trigger('change.select2');
+                        
+                        // If current zone is not in the new list, reset to "All Zones"
+                        const zoneExists = response.zones.some(z => z.id == currentZoneId);
+                        if (!zoneExists && currentZoneId) {
+                            zoneSelect.val('').trigger('change');
+                            
+                            // Reload page to apply filter
+                            const url = new URL(window.location.href);
+                            url.searchParams.delete('zone_id');
+                            window.location.href = url.toString();
+                        }
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error loading zones:', error);
+                    toastr.error('{{ translate('Failed to load zones') }}');
+                },
+                complete: function() {
+                    zoneSelect.prop('disabled', false);
+                }
+            });
+        }
+
+        // Initialize on page load if country is already selected
+        $(document).ready(function() {
+            const selectedCountry = '{{ session('selected_country', 'all') }}';
+            if (selectedCountry && selectedCountry !== 'all') {
+                // Zones are already filtered server-side, no need to reload
+                console.log('Zones filtered for country:', selectedCountry);
+            }
         });
     </script>
 

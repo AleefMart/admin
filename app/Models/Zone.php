@@ -137,7 +137,11 @@ class Zone extends Model
         if (!$countryCode || $countryCode === 'all') {
             return $query;
         }
-        return $query->where('country', $countryCode);
+        
+        // Join with countries table to filter by iso2 code
+        return $query->whereHas('countryRelation', function($q) use ($countryCode) {
+            $q->where('iso2', $countryCode);
+        });
     }
 
     /**
@@ -148,9 +152,9 @@ class Zone extends Model
         $selectedCountry = session('selected_country', null);
         
         if ($selectedCountry && $selectedCountry !== 'all') {
-            return static::where('country', $selectedCountry)
-                        ->where('status', 1)
-                        ->get();
+            return static::whereHas('countryRelation', function($q) use ($selectedCountry) {
+                $q->where('iso2', $selectedCountry);
+            })->where('status', 1)->get();
         }
         
         return static::where('status', 1)->get();
@@ -161,7 +165,7 @@ class Zone extends Model
      */
     public function countryRelation()
     {
-        return $this->belongsTo(\App\Models\Country::class, 'country', 'iso2');
+        return $this->belongsTo(\App\Models\Country::class, 'country', 'id');
     }
 
     protected static function booted(): void

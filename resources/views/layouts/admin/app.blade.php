@@ -959,6 +959,9 @@ $(document).on('keyup', 'input[type="tel"]', function () {
                         updateCurrencyInfoBar(response.country);
                     }
                     
+                    // Trigger custom event for other components to react
+                    $(document).trigger('countryChanged', [countryCode]);
+                    
                     // Reload page to apply country-specific data
                     setTimeout(function() {
                         console.log('Reloading page...');
