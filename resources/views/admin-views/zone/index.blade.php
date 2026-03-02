@@ -129,24 +129,22 @@
 
                                     <div class="form-group col-md-6">
                                         <label class="input-label" for="state_id">
-                                            {{ translate('messages.state') ?? 'State' }}
+                                            State
                                         </label>
                                         <select name="state_id" id="state_id" class="form-control js-select2-custom" disabled>
-                                            <option value="">{{ translate('messages.select_state') ?? 'Select State' }}</option>
+                                            <option value="">Select State</option>
                                         </select>
-                                        <small class="form-text text-muted">{{ translate('messages.select_country_first') ?? 'Select country first' }}</small>
                                     </div>
                                 </div>
 
                                 <div class="row mb-3">
                                     <div class="form-group col-md-6">
                                         <label class="input-label" for="city_id">
-                                            {{ translate('messages.city') ?? 'City' }}
+                                            City
                                         </label>
                                         <select name="city_id" id="city_id" class="form-control js-select2-custom" disabled>
-                                            <option value="">{{ translate('messages.select_city') ?? 'Select City' }}</option>
+                                            <option value="">Select City</option>
                                         </select>
-                                        <small class="form-text text-muted">{{ translate('messages.select_state_first') ?? 'Select state first' }}</small>
                                     </div>
 
                                     <div class="form-group col-md-6">
@@ -154,10 +152,10 @@
                                             {{ translate('messages.currency') }}
                                         </label>
                                         <input type="text" id="currency_display" class="form-control" readonly 
-                                            placeholder="{{ translate('messages.auto_filled_from_country') ?? 'Auto-filled from country' }}">
+                                            placeholder="Auto-filled from country">
                                         <input type="hidden" name="currency_code" id="currency_code">
                                         <input type="hidden" name="currency_symbol" id="currency_symbol">
-                                        <small class="form-text text-muted">{{ translate('messages.automatically_set_from_selected_country') ?? 'Automatically set from selected country' }}</small>
+                                    </div>
                                     </div>
                                 </div>
 
@@ -756,8 +754,8 @@
                 console.log('Country changed:', countryId);
                 
                 // Reset dependent dropdowns
-                $('#state_id').html('<option value="">{{ translate('messages.select_state') ?? 'Select State' }}</option>').prop('disabled', true).trigger('change');
-                $('#city_id').html('<option value="">{{ translate('messages.select_city') ?? 'Select City' }}</option>').prop('disabled', true).trigger('change');
+                $('#state_id').html('<option value="">Select State</option>').prop('disabled', true).trigger('change');
+                $('#city_id').html('<option value="">Select City</option>').prop('disabled', true).trigger('change');
                 
                 // Update currency
                 if (currencyCode && currencySymbol) {
@@ -785,20 +783,20 @@
                     success: function(response) {
                         console.log('States response:', response);
                         if (response.success && response.states && response.states.length > 0) {
-                            let options = '<option value="">{{ translate('messages.select_state') ?? 'Select State' }}</option>';
+                            let options = '<option value="">Select State</option>';
                             response.states.forEach(function(state) {
                                 options += `<option value="${state.id}">${state.name}</option>`;
                             });
                             $('#state_id').html(options).prop('disabled', false);
                             console.log('Loaded', response.states.length, 'states');
                         } else {
-                            $('#state_id').html('<option value="">{{ translate('messages.no_states_available') ?? 'No states available' }}</option>');
+                            $('#state_id').html('<option value="">No states available</option>');
                             console.log('No states found for country');
                         }
                     },
                     error: function(xhr, status, error) {
                         console.error('Error loading states:', error, xhr.responseText);
-                        toastr.error('{{ translate('messages.failed_to_load_states') ?? 'Failed to load states' }}');
+                        toastr.error('Failed to load states');
                     }
                 });
             });
@@ -810,7 +808,7 @@
                 console.log('State changed:', stateId);
                 
                 // Reset city dropdown
-                $('#city_id').html('<option value="">{{ translate('messages.select_city') ?? 'Select City' }}</option>').prop('disabled', true).trigger('change');
+                $('#city_id').html('<option value="">Select City</option>').prop('disabled', true).trigger('change');
                 
                 if (!stateId) {
                     console.log('No state selected, returning');
@@ -826,20 +824,20 @@
                     success: function(response) {
                         console.log('Cities response:', response);
                         if (response.success && response.cities && response.cities.length > 0) {
-                            let options = '<option value="">{{ translate('messages.select_city') ?? 'Select City' }}</option>';
+                            let options = '<option value="">Select City</option>';
                             response.cities.forEach(function(city) {
                                 options += `<option value="${city.id}">${city.name}</option>`;
                             });
                             $('#city_id').html(options).prop('disabled', false);
                             console.log('Loaded', response.cities.length, 'cities');
                         } else {
-                            $('#city_id').html('<option value="">{{ translate('messages.no_cities_available') ?? 'No cities available' }}</option>');
+                            $('#city_id').html('<option value="">No cities available</option>');
                             console.log('No cities found for state');
                         }
                     },
                     error: function(xhr, status, error) {
                         console.error('Error loading cities:', error, xhr.responseText);
-                        toastr.error('{{ translate('messages.failed_to_load_cities') ?? 'Failed to load cities' }}');
+                        toastr.error('Failed to load cities');
                     }
                 });
             });

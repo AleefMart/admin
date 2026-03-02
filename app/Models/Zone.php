@@ -48,8 +48,8 @@ class Zone extends Model
         'name',
         'display_name',
         'country',
-        'state_id',
-        'city_id',
+        'state',
+        'city',
         'currency_code',
         'currency_symbol',
         'coordinates',
@@ -178,7 +178,7 @@ class Zone extends Model
      */
     public function state()
     {
-        return $this->belongsTo(\App\Models\State::class, 'state_id', 'id');
+        return $this->belongsTo(\App\Models\State::class, 'state', 'id');
     }
 
     /**
@@ -186,7 +186,7 @@ class Zone extends Model
      */
     public function city()
     {
-        return $this->belongsTo(\App\Models\City::class, 'city_id', 'id');
+        return $this->belongsTo(\App\Models\City::class, 'city', 'id');
     }
 
     protected static function booted(): void
