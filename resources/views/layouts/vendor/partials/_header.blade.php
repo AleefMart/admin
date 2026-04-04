@@ -19,6 +19,37 @@
                 <!-- Navbar -->
                 <ul class="navbar-nav align-items-center flex-row">
                     <li class="nav-item max-sm-m-0">
+                        <!-- Country Selector -->
+                        <div class="hs-unfold">
+                            <div class="topbar-text dropdown disable-autohide text-capitalize d-flex">
+                                @php
+                                    $selectedCountryCode = session('selected_country', 'AE');
+                                    if ($selectedCountryCode === 'all') {
+                                        $selectedCountry = null;
+                                    } else {
+                                        $selectedCountry = \App\Models\Country::where('iso2', $selectedCountryCode)->first();
+                                        if (!$selectedCountry) {
+                                            $selectedCountry = \App\Models\Country::where('is_default', true)->first();
+                                            if (!$selectedCountry) {
+                                                $selectedCountry = \App\Models\Country::where('iso2', 'AE')->first();
+                                            }
+                                        }
+                                    }
+                                @endphp
+                                <a class="topbar-link dropdown-toggle d-flex align-items-center title-color country-selector-btn"
+                                   href="#" onclick="openCountryDropdown(event)" id="countrySelector" aria-haspopup="true" aria-expanded="false">
+                                    <img id="selectedCountryFlag" 
+                                         src="{{ $selectedCountry ? $selectedCountry->flag_url : public_asset('public/assets/admin/img/all.png') }}" 
+                                         alt="Flag" class="mr-2" style="width: 20px; height: 15px;">
+                                    <span id="selectedCountryName">{{ $selectedCountry ? $selectedCountry->name : 'All Countries' }}</span>
+                                </a>
+                                <div class="dropdown-menu country-menu" id="countryDropdown" aria-labelledby="countrySelector">
+                                    <!-- Countries will be loaded here -->
+                                </div>
+                            </div>
+                        </div>
+                    </li>
+                    <li class="nav-item max-sm-m-0">
                         <div class="hs-unfold">
                             <div>
                                 @php($local = session()->has('vendor_local')?session('vendor_local'):null)

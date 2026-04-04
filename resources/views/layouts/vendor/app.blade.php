@@ -545,6 +545,150 @@ $countryCode= strtolower($country?$country->value:'auto');
                 $(this).val(keepNumbersAndPlus($(this).val()));
                 });
 
+    // Country Selector Functions - Same as Admin Panel
+    function openCountryDropdown(event) {
+        console.log('openCountryDropdown called!');
+        event.preventDefault();
+        event.stopPropagation();
+        
+        const dropdown = $('#countryDropdown');
+        const isVisible = dropdown.hasClass('show');
+        
+        // Hide all other dropdowns
+        $('.dropdown-menu').removeClass('show');
+        
+        if (!isVisible) {
+            console.log('Opening country dropdown...');
+            
+            // Clear dropdown and show loading
+            dropdown.empty();
+            dropdown.html('<span class="dropdown-item">Loading countries...</span>');
+            
+            // Show dropdown first
+            dropdown.addClass('show').css({
+                'display': 'block',
+                'position': 'absolute',
+                'z-index': '10002',
+                'top': '100%',
+                'left': '0'
+            });
+            
+            // Load countries
+            $.ajax({
+                url: '{{ route("admin.country.list") }}',
+                method: 'GET',
+                dataType: 'json',
+                success: function(countries) {
+                    console.log('Countries loaded for dropdown:', countries);
+                    dropdown.empty();
+                    
+                    if (countries && countries.length > 0) {
+                        // Get current selected country
+                        const currentCountry = $('#selectedCountryName').text();
+                        const allLabel = 'All Countries';
+                        const allFlagUrl = '{{ public_asset('public/assets/admin/img/all.png') }}';
+                        const isAllSelected = currentCountry === allLabel;
+
+                        const allItem = $(`
+                                <a class="dropdown-item ${isAllSelected ? 'active' : ''}" href="#"
+                                   onclick="selectCountry('all', '${allLabel}', '${allFlagUrl}'); return false;"
+                                   style="display: block !important; padding: 8px 16px; color: #333; text-decoration: none; ${isAllSelected ? 'background-color: #f8f9fa;' : ''}">
+                                    <img src="${allFlagUrl}" alt="${allLabel}"
+                                         style="width: 20px; height: 15px; margin-right: 10px;">
+                                    ${allLabel} ${isAllSelected ? '✓' : ''}
+                                </a>
+                            `);
+                        dropdown.append(allItem);
+                        
+                        countries.forEach(function(country) {
+                            // Add all countries, including the currently selected one
+                            const isSelected = country.name === currentCountry || country.iso2 === currentCountry;
+                            const item = $(`
+                                <a class="dropdown-item ${isSelected ? 'active' : ''}" href="#" 
+                                   onclick="selectCountry('${country.iso2}', '${country.name}', '${country.flag_url}'); return false;"
+                                   style="display: block !important; padding: 8px 16px; color: #333; text-decoration: none; ${isSelected ? 'background-color: #f8f9fa;' : ''}">
+                                    <img src="${country.flag_url}" alt="${country.name}" 
+                                         style="width: 20px; height: 15px; margin-right: 10px;">
+                                    ${country.name} (${country.currency_code}) ${isSelected ? '✓' : ''}
+                                </a>
+                            `);
+                            dropdown.append(item);
+                        });
+                        console.log('Countries added to dropdown:', countries.length);
+                    } else {
+                        dropdown.html('<span class="dropdown-item">No countries available</span>');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Failed to load countries:', error);
+                    dropdown.html('<span class="dropdown-item text-danger">Error loading countries</span>');
+                }
+            });
+        } else {
+            console.log('Closing country dropdown...');
+            dropdown.removeClass('show').css('display', 'none');
+        }
+    }
+
+    // Function to handle country selection
+    function selectCountry(countryCode, countryName, flagUrl) {
+        console.log('selectCountry called:', countryCode, countryName, flagUrl);
+        
+        // Hide dropdown
+        $('#countryDropdown').removeClass('show').css('display', 'none');
+        
+        // Switch country
+        switchCountry(countryCode, countryName, flagUrl);
+    }
+
+    // Close dropdown when clicking outside
+    $(document).on('click', function(e) {
+        if (!$(e.target).closest('.hs-unfold').length) {
+            $('#countryDropdown').removeClass('show').css('display', 'none');
+        }
+    });
+
+    function switchCountry(countryCode, countryName, flagUrl) {
+        console.log('Switching to country:', countryCode, countryName);
+        const targetUrl = countryCode === 'all'
+            ? '{{ route("admin.country.change") }}'
+            : '{{ route("admin.country.switch") }}';
+
+        $.ajax({
+            url: targetUrl,
+            method: 'POST',
+            data: {
+                country_code: countryCode,
+                _token: '{{ csrf_token() }}'
+            },
+            success: function(response) {
+                console.log('Switch response:', response);
+                if (response.success) {
+                    updateCountrySelector(countryName, flagUrl);
+                    
+                    // Show success message
+                    toastr.success('{{ translate("Country switched successfully") }}');
+                    
+                    // Reload page to reflect changes
+                    setTimeout(function() {
+                        location.reload();
+                    }, 500);
+                } else {
+                    toastr.error(response.message || '{{ translate("Failed to switch country") }}');
+                }
+            },
+            error: function(xhr, status, error) {
+                console.error('Switch error:', error);
+                toastr.error('{{ translate("Failed to switch country") }}');
+            }
+        });
+    }
+
+    function updateCountrySelector(countryName, flagUrl) {
+        $('#selectedCountryName').text(countryName);
+        $('#selectedCountryFlag').attr('src', flagUrl);
+    }
+
 
 </script>
 
