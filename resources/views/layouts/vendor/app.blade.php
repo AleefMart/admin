@@ -573,9 +573,9 @@ $countryCode= strtolower($country?$country->value:'auto');
                 'left': '0'
             });
             
-            // Load countries
+            // Load countries - Use vendor route
             $.ajax({
-                url: '{{ route("admin.country.list") }}',
+                url: '{{ route("vendor.country.list") }}',
                 method: 'GET',
                 dataType: 'json',
                 success: function(countries) {
@@ -651,8 +651,8 @@ $countryCode= strtolower($country?$country->value:'auto');
     function switchCountry(countryCode, countryName, flagUrl) {
         console.log('Switching to country:', countryCode, countryName);
         const targetUrl = countryCode === 'all'
-            ? '{{ route("admin.country.change") }}'
-            : '{{ route("admin.country.switch") }}';
+            ? '{{ route("vendor.country.change") }}'
+            : '{{ route("vendor.country.switch") }}';
 
         $.ajax({
             url: targetUrl,

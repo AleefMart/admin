@@ -16,6 +16,13 @@ Route::group(['namespace' => 'Vendor', 'as' => 'vendor.'], function () {
         Route::post('/store-reply/{id}', 'ReviewController@update_reply')->name('review-reply')->middleware(['module:reviews' ,'subscription:reviews']);
         Route::get('site_direction', 'BusinessSettingsController@site_direction_vendor')->name('site_direction');
 
+        // Country management routes for vendor panel
+        Route::group(['prefix' => 'country', 'as' => 'country.'], function () {
+            Route::get('/', 'CountryController@getCountries')->name('list');
+            Route::post('switch', 'CountryController@switchCountry')->name('switch');
+            Route::post('change', 'CountryController@changeCountry')->name('change');
+            Route::get('current', 'CountryController@getCurrentCountry')->name('current');
+        });
 
         Route::group(['prefix' => 'pos', 'as' => 'pos.'], function () {
             Route::post('variant_price', 'POSController@variant_price')->name('variant_price');
