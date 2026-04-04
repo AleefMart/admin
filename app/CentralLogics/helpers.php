@@ -1133,12 +1133,13 @@ class Helpers
         // Determine store's original currency
         $storeCurrency = null;
         
-        if ($store && $store->currency_code) {
+        // Priority: explicit currencyCode > store->currency_code > store->country_code
+        if ($currencyCode) {
+            $storeCurrency = $currencyCode;
+        } elseif ($store && $store->currency_code) {
             $storeCurrency = $store->currency_code;
         } elseif ($store && $store->country_code) {
             $storeCurrency = self::getCurrencyByCountryCode($store->country_code);
-        } elseif ($currencyCode) {
-            $storeCurrency = $currencyCode;
         }
         
         // If no store currency found, use default formatting
@@ -1148,6 +1149,23 @@ class Helpers
         
         // Use currency conversion service to display with conversion
         return \App\Services\CurrencyConversionService::displayAmount($value, $storeCurrency, true);
+    }
+    
+    /**
+     * Format item price with proper currency conversion
+     * Uses the item's stored currency_code for accurate conversion
+     * 
+     * @param \App\Models\Item $item The item object
+     * @param float|null $price Optional price override (defaults to item->price)
+     * @param bool $showBoth Show both converted and original
+     * @return string Formatted amount with conversion
+     */
+    public static function format_item_price($item, $price = null, $showBoth = true)
+    {
+        $amount = $price ?? $item->price;
+        $itemCurrency = $item->currency_code ?? $item->store->currency_code ?? 'AED';
+        
+        return \App\Services\CurrencyConversionService::displayAmount($amount, $itemCurrency, $showBoth);
     }
     
     /**

@@ -20,6 +20,7 @@ class Item extends Model
     protected $casts = [
         'tax' => 'float',
         'price' => 'float',
+        'currency_code' => 'string',
         'status' => 'integer',
         'discount' => 'float',
         'avg_rating' => 'float',
