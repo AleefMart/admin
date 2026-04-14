@@ -40,6 +40,7 @@ use App\Models\ParcelDeliveryInstruction;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rules\Password;
 use MatanYadaev\EloquentSpatial\Objects\Point;
+use App\Models\Currency; // Added missing import
 
 class OrderController extends Controller
 {
