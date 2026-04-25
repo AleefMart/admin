@@ -10,6 +10,7 @@ class CurrencyConversionService
 {
     /**
      * Convert amount from one currency to another
+     * All exchange rates are relative to USD (base currency)
      * 
      * @param float $amount
      * @param string $fromCurrency Currency code (e.g., 'AED')
@@ -28,7 +29,7 @@ class CurrencyConversionService
             return $amount;
         }
         
-        // Get exchange rates
+        // Get exchange rates (all relative to USD)
         $fromRate = self::getExchangeRate($fromCurrency);
         $toRate = self::getExchangeRate($toCurrency);
         
@@ -36,16 +37,24 @@ class CurrencyConversionService
             return $amount; // Return original if rates not found
         }
         
-        // Convert: amount → base currency (AED) → target currency
+        // Convert: amount → USD (base) → target currency
         // Formula: (amount / fromRate) * toRate
-        $baseAmount = $amount / $fromRate;
-        $convertedAmount = $baseAmount * $toRate;
+        // Example: 100 AED to BDT = (100 / 3.67) * 122.43 = 3,336 BDT
+        $amountInUSD = $amount / $fromRate;
+        $convertedAmount = $amountInUSD * $toRate;
         
         return $convertedAmount;
     }
     
     /**
-     * Get exchange rate for a currency (relative to base currency AED)
+     * Get exchange rate for a currency (relative to USD as base currency)
+     * 
+     * Exchange rates represent: 1 USD = X currency
+     * Examples:
+     * - USD: 1.00 (base currency)
+     * - AED: 3.67 (1 USD = 3.67 AED)
+     * - BDT: 122.43 (1 USD = 122.43 BDT)
+     * - INR: 92.74 (1 USD = 92.74 INR)
      * 
      * @param string $currencyCode
      * @return float|null

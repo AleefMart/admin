@@ -17,7 +17,7 @@ class CurrencySeeder extends Seeder
     {
         $currencies = [
             // Major Fiat Currencies
-            ['currency_code' => 'USD', 'currency_symbol' => '$', 'country' => 'United States', 'exchange_rate' => 3.6700, 'decimal_places' => 2],
+            ['currency_code' => 'USD', 'currency_symbol' => '$', 'country' => 'United States', 'exchange_rate' => 1.00, 'decimal_places' => 2],
             ['currency_code' => 'EUR', 'currency_symbol' => '€', 'country' => 'European Union', 'exchange_rate' => 0.8500, 'decimal_places' => 2],
             ['currency_code' => 'GBP', 'currency_symbol' => '£', 'country' => 'United Kingdom', 'exchange_rate' => 0.7300, 'decimal_places' => 2],
             ['currency_code' => 'JPY', 'currency_symbol' => '¥', 'country' => 'Japan', 'exchange_rate' => 110.0000, 'decimal_places' => 0],
@@ -25,7 +25,7 @@ class CurrencySeeder extends Seeder
             ['currency_code' => 'AUD', 'currency_symbol' => 'A$', 'country' => 'Australia', 'exchange_rate' => 1.3500, 'decimal_places' => 2],
             ['currency_code' => 'CHF', 'currency_symbol' => 'Fr', 'country' => 'Switzerland', 'exchange_rate' => 0.9200, 'decimal_places' => 2],
             ['currency_code' => 'CNY', 'currency_symbol' => '¥', 'country' => 'China', 'exchange_rate' => 6.4500, 'decimal_places' => 2],
-            ['currency_code' => 'INR', 'currency_symbol' => '₹', 'country' => 'India', 'exchange_rate' => 74.5000, 'decimal_places' => 2],
+            ['currency_code' => 'INR', 'currency_symbol' => '₹', 'country' => 'India', 'exchange_rate' => 92.74, 'decimal_places' => 2],
             ['currency_code' => 'BRL', 'currency_symbol' => 'R$', 'country' => 'Brazil', 'exchange_rate' => 5.2000, 'decimal_places' => 2],
             ['currency_code' => 'MXN', 'currency_symbol' => '$', 'country' => 'Mexico', 'exchange_rate' => 20.1000, 'decimal_places' => 2],
             ['currency_code' => 'KRW', 'currency_symbol' => '₩', 'country' => 'South Korea', 'exchange_rate' => 1180.0000, 'decimal_places' => 0],
@@ -40,7 +40,7 @@ class CurrencySeeder extends Seeder
             ['currency_code' => 'RUB', 'currency_symbol' => '₽', 'country' => 'Russia', 'exchange_rate' => 73.5000, 'decimal_places' => 2],
             ['currency_code' => 'TRY', 'currency_symbol' => '₺', 'country' => 'Turkey', 'exchange_rate' => 8.5000, 'decimal_places' => 2],
             ['currency_code' => 'ZAR', 'currency_symbol' => 'R', 'country' => 'South Africa', 'exchange_rate' => 14.8000, 'decimal_places' => 2],
-            ['currency_code' => 'AED', 'currency_symbol' => 'د.إ', 'country' => 'UAE', 'exchange_rate' => 1.0000, 'is_default' => true, 'decimal_places' => 2],
+            ['currency_code' => 'AED', 'currency_symbol' => 'د.إ', 'country' => 'UAE', 'exchange_rate' => 3.67, 'is_default' => true, 'decimal_places' => 2],
             ['currency_code' => 'SAR', 'currency_symbol' => 'ر.س', 'country' => 'Saudi Arabia', 'exchange_rate' => 3.7500, 'decimal_places' => 2],
             ['currency_code' => 'EGP', 'currency_symbol' => 'ج.م', 'country' => 'Egypt', 'exchange_rate' => 15.7000, 'decimal_places' => 2],
             ['currency_code' => 'THB', 'currency_symbol' => '฿', 'country' => 'Thailand', 'exchange_rate' => 31.5000, 'decimal_places' => 2],
@@ -48,8 +48,8 @@ class CurrencySeeder extends Seeder
             ['currency_code' => 'IDR', 'currency_symbol' => 'Rp', 'country' => 'Indonesia', 'exchange_rate' => 14250.0000, 'decimal_places' => 0],
             ['currency_code' => 'PHP', 'currency_symbol' => '₱', 'country' => 'Philippines', 'exchange_rate' => 50.5000, 'decimal_places' => 2],
             ['currency_code' => 'VND', 'currency_symbol' => '₫', 'country' => 'Vietnam', 'exchange_rate' => 23000.0000, 'decimal_places' => 0],
-            ['currency_code' => 'BDT', 'currency_symbol' => '৳', 'country' => 'Bangladesh', 'exchange_rate' => 85.0000, 'decimal_places' => 2],
-            ['currency_code' => 'PKR', 'currency_symbol' => '₨', 'country' => 'Pakistan', 'exchange_rate' => 170.0000, 'decimal_places' => 2],
+            ['currency_code' => 'BDT', 'currency_symbol' => '৳', 'country' => 'Bangladesh', 'exchange_rate' => 122.43, 'decimal_places' => 2],
+            ['currency_code' => 'PKR', 'currency_symbol' => '₨', 'country' => 'Pakistan', 'exchange_rate' => 278.40, 'decimal_places' => 2],
             ['currency_code' => 'LKR', 'currency_symbol' => 'Rs', 'country' => 'Sri Lanka', 'exchange_rate' => 200.0000, 'decimal_places' => 2],
             ['currency_code' => 'NZD', 'currency_symbol' => 'NZ$', 'country' => 'New Zealand', 'exchange_rate' => 1.4200, 'decimal_places' => 2],
 
