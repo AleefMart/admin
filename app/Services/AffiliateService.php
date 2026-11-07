@@ -32,7 +32,7 @@ class AffiliateService
 
     private function generateItemUrl(Item $item, $code)
     {
-        $frontUrl = env('FRONT_URL') ?? 'https://aleefmart.com';
+        $frontUrl = env('FRONT_URL') ?? 'https://aleefshop.com';
         return $frontUrl . '/product/' . $item->slug . '?module_id=' . $item->module_id . '&code=' . $code;
     }
 

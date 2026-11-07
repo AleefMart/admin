@@ -72,7 +72,7 @@
         </div>
         <div class="footer">
             <p>Thank you for being part of our community!</p>
-            <p>© 2025 AleefMart All Rights Reserved.</p>
+            <p>© 2025 AleefShop All Rights Reserved.</p>
         </div>
     </div>
 </body>

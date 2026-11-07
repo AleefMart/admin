@@ -128,7 +128,7 @@ class AccountProService
         $accountPointNeed =    $this->getProAccountPoint();
         $pointRemaining = $this->user->pro_account_coin - $accountPointNeed;
 
-        $message = 'No Worry , You can earn an additional ' . abs($pointRemaining) . ' points by  shopping at Aleef Mart at your convenience, to enjoy unlimited Pro opportunities';
+        $message = 'No Worry , You can earn an additional ' . abs($pointRemaining) . ' points by  shopping at Aleef Shop at your convenience, to enjoy unlimited Pro opportunities';
 
         if ($pointRemaining >= 0)
             $message = "Hurray, Please Hit Upgrade Button and Enjoy Service";
