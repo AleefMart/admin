@@ -91,7 +91,7 @@
             <img src="http://localhost:8888/aleef-admin/public/assets/admin/img/report/new/trx5.png" class="icon" alt="report/new">
             <h3 class="title text-008958">{{$user->pro_account_coin}}
             </h3>
-            <h6 class="subtitle">AleefMart Pro Coin</h6>
+            <h6 class="subtitle">AleefShop Pro Coin</h6>
            
         </div>
     </div>

@@ -79,7 +79,7 @@
         <!-- Footer Section -->
         <div class="email-footer">
             <p>This is an automated email. Please do not reply.</p>
-            <p>© 2025 AleefMart All Rights Reserved.</p>
+            <p>© 2025 AleefShop All Rights Reserved.</p>
         </div>
     </div>
 </body>

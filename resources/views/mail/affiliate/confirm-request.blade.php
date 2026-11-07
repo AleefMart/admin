@@ -72,14 +72,14 @@
         <div class="email-body">
             <h2>Dear {{$name}},</h2>
             <p>We are excited to inform you that your affiliate request has been approved!</p>
-            <p>You can now start Shopping for Upgrading  your User Account, Get  Aleef Mart  E-commerce Marketing training & promoting our services and earn commissions through your affiliate account. Visit your dashboard to get started and access your affiliate links.</p>
+            <p>You can now start Shopping for Upgrading  your User Account, Get  Aleef Shop  E-commerce Marketing training & promoting our services and earn commissions through your affiliate account. Visit your dashboard to get started and access your affiliate links.</p>
             <a href="{{env('FRONT_URL')}}/profile?page=affiliate-program" target="_blank">Go to Affiliate Dashboard</a>
         </div>
 
         <!-- Footer Section -->
         <div class="email-footer">
             <p>Thank you for partnering with us. We look forward to a successful collaboration.</p>
-            <p>© 2025 AleefMart. All Rights Reserved.</p>
+            <p>© 2025 AleefShop. All Rights Reserved.</p>
         </div>
     </div>
 </body>

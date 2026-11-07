@@ -4990,4 +4990,5 @@
   'Enter_a_reason' => 'Enter a reason',
   'Call_Us' => 'Call Us',
   'Send_Message' => 'Send Message',
+  'guest_verified' => 'Guest verified',
 );
