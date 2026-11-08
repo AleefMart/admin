@@ -52,6 +52,7 @@ class BusinessSettingObserver
 
     private function refreshBusinessSettingsCache()
     {
+        Cache::forget('business_settings_all_data');
         $prefix = 'business_settings_';
         $cacheKeys = DB::table('cache')
             ->where('key', 'like', "%" . $prefix . "%")
