@@ -24,7 +24,14 @@ class AccountProController extends Controller
     private $proService;
     public function __construct()
     {
-        $this->proService = new AccountProService(auth('api')->user());
+        // Build the service after auth:api has run, so a missing/invalid token gets 401 instead of a 500 TypeError.
+        $this->middleware(function ($request, $next) {
+            if (!auth('api')->user()) {
+                return response()->json(['errors' => [['code' => 'auth-001', 'message' => 'Unauthorized.']]], 401);
+            }
+            $this->proService = new AccountProService(auth('api')->user());
+            return $next($request);
+        });
     }
     public function upgradeAccount(Request $request)
     {
