@@ -719,6 +719,13 @@ class Store extends Model
     /**
      * @return void
      */
+    public static function proStoreIds(): array
+    {
+        return Cache::rememberForever('pro_stores_id', function () {
+            return static::select('id')->where('is_affiliate_enable', 1)->pluck('id')->toArray();
+        });
+    }
+
     protected static function boot(): void
     {
         parent::boot();

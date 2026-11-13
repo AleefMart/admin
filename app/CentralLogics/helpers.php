@@ -231,7 +231,7 @@ class Helpers
 
     public static function getActualProductCoin($item, ?User $posUser = null)
     {
-        $proStoreIds = Cache::get('pro_stores_id', []);
+        $proStoreIds = \App\Models\Store::proStoreIds();
 
         if (!$posUser) {
             $user = auth('api')->user();

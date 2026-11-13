@@ -151,6 +151,11 @@ class AccountProController extends Controller
         }
     }
 
+    public function upgradeAccountByWallet(Request $request)
+    {
+        return response()->json(['message' => 'Upgrade by wallet is not available yet. Please collect or buy points to upgrade.'], 422);
+    }
+
     public function getList(Request $request)
     {
         $response = $this->proService->getAccountProRelatedCoinTransactions();

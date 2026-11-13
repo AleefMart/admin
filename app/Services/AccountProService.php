@@ -22,7 +22,7 @@ class AccountProService
     {
         $this->businessSettings = array_column(BusinessSetting::whereIn('key', ['pro_point', 'loyalty_point_exchange_rate'])->get()->toArray(), 'value', 'key');
 
-        $this->proStoreIds = Cache::get('pro_stores_id', []);
+        $this->proStoreIds = Store::proStoreIds();
 
     }
 
@@ -77,6 +77,9 @@ class AccountProService
         }
         if ($accountPointNeed <= 0) {
             return ['error' => true, 'message' => 'Pro Account Not Setup in admin, please contact admin'];
+        }
+        if (empty($this->proStoreIds)) {
+            return ['error' => true, 'message' => 'Pro program is not available right now, please contact admin'];
         }
         $pointRemaining = $this->pointRemainingToBecomePro();
         if ($pointRemaining < 0) {
