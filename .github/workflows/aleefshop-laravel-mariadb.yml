@@ -61,6 +61,7 @@ jobs:
           php -l app/Http/Controllers/StorePanel/ResturentPosController.php
           php -l app/Http/Controllers/StorePanel/PharmacyPosController.php
           php -l app/Http/Controllers/StorePanel/EcommerceOrderController.php
+          php -l app/Http/Controllers/StorePanel/OnlineOrderController.php
           php -l app/Http/Controllers/StorePanel/VatSettingController.php
           php -l app/Http/Controllers/Api/V1/OrderController.php
           php -l app/Services/CountryTaxPolicyResolver.php
