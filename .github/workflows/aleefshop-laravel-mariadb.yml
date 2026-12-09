@@ -88,6 +88,7 @@ jobs:
           php -l database/migrations/2026_12_09_000003_create_pos_negative_stock_policy_controls.php
           php -l database/migrations/2026_12_09_000004_add_warehouse_to_stock_adjustments.php
           php -l app/Services/StoreDefaultSetupService.php
+          php -l app/Http/Controllers/Admin/VendorController.php
           php -l app/Providers/AppServiceProvider.php
           php -l routes/store_panel.php
           php -l routes/admin.php
@@ -203,6 +204,16 @@ jobs:
 
       - name: Verify global capability admin routes
         run: php artisan route:list --name=platform-capabilities
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Compile Blade templates
+        run: php artisan view:cache
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
