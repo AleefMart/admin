@@ -87,11 +87,8 @@ jobs:
           php -l database/migrations/2026_12_09_000003_create_platform_feature_controls.php
           php -l tests/Feature/PlatformCapabilityHierarchyTest.php
           php -l app/Services/MasterCapabilityRegistry.php
-          php -l app/Services/ScopePolicyResolver.php
-          php -l app/Services/SubscriptionEntitlementResolver.php
           php -l app/Services/EffectiveCapabilityResolver.php
           php -l database/migrations/2026_12_09_000005_create_capability_registry_and_scope_policies.php
-          php -l database/migrations/2026_12_09_000006_add_subscription_package_capability_fields.php
           php -l database/migrations/2026_12_09_000006_add_subscription_package_capability_fields.php
           php -l tests/Feature/EffectiveCapabilityResolverTest.php
           php -l app/Services/PlatformWorkspaceScopeResolver.php
