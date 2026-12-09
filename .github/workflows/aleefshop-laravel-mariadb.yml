@@ -58,9 +58,17 @@ jobs:
       - name: PHP syntax checks
         run: |
           php -l app/Http/Controllers/StorePanel/POSController.php
+          php -l app/Http/Controllers/StorePanel/ResturentPosController.php
+          php -l app/Http/Controllers/StorePanel/PharmacyPosController.php
+          php -l app/Http/Controllers/StorePanel/EcommerceOrderController.php
           php -l app/Http/Controllers/StorePanel/VatSettingController.php
           php -l app/Http/Controllers/Api/V1/OrderController.php
           php -l app/Services/CountryTaxPolicyResolver.php
+          php -l app/Models/StorePanel/RestaurantOrder.php
+          php -l app/Models/StorePanel/Sale.php
+          php -l app/Models/StorePanel/EcommerceOrder.php
+          php -l app/Models/Order.php
+          php -l database/migrations/2026_12_10_000001_add_country_tax_policy_snapshots_to_sales_and_orders.php
           php -l tests/Unit/CountryTaxPolicyCalculationTest.php
           php -l app/Http/Controllers/StorePanel/PosRegisterController.php
           php -l app/Http/Controllers/StorePanel/PosReconciliationController.php
