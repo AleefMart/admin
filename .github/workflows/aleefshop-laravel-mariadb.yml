@@ -79,6 +79,9 @@ jobs:
           php -l app/Http/Controllers/Admin/PlatformCapabilityController.php
           php -l app/Http/Controllers/Admin/CountryWorkspaceController.php
           php -l app/Http/Controllers/Admin/ZoneWorkspaceController.php
+          php -l app/Http/Controllers/Admin/StoreWorkspaceController.php
+          php -l app/Services/ScopePolicyResolver.php
+          php -l app/Services/SubscriptionEntitlementResolver.php
           php -l app/Http/Controllers/Admin/CountryController.php
           php -l app/Http/Middleware/StorePanel/EnsureModuleFeature.php
           php -l database/migrations/2026_12_09_000003_create_platform_feature_controls.php
@@ -88,9 +91,7 @@ jobs:
           php -l app/Services/SubscriptionEntitlementResolver.php
           php -l app/Services/EffectiveCapabilityResolver.php
           php -l database/migrations/2026_12_09_000005_create_capability_registry_and_scope_policies.php
-          php -l database/migrations/2026_12_09_000006_create_platform_capability_registry_and_scope_policies.php
           php -l database/migrations/2026_12_09_000006_add_subscription_package_capability_fields.php
-          php -l database/migrations/2026_12_09_000007_add_subscription_capabilities_and_resource_limits.php
           php -l database/migrations/2026_12_09_000006_add_subscription_package_capability_fields.php
           php -l tests/Feature/EffectiveCapabilityResolverTest.php
           php -l app/Services/PlatformWorkspaceScopeResolver.php
@@ -125,6 +126,16 @@ jobs:
 
       - name: Verify POS reconciliation routes
         run: php artisan route:list --path=pos-reconciliations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Verify Store workspace routes
+        run: php artisan route:list --name=store-workspaces
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
