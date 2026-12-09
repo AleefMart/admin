@@ -83,6 +83,7 @@ jobs:
           php -l app/Http/Controllers/Admin/CountryWorkspaceController.php
           php -l app/Http/Controllers/Admin/ZoneWorkspaceController.php
           php -l app/Http/Controllers/Admin/StoreWorkspaceController.php
+          php -l app/Http/Controllers/Admin/ModuleWorkspaceController.php
           php -l app/Http/Controllers/StorePanel/StoreBusinessFeatureController.php
           php -l app/Services/ScopePolicyResolver.php
           php -l app/Services/SubscriptionEntitlementResolver.php
@@ -129,6 +130,16 @@ jobs:
 
       - name: Verify POS reconciliation routes
         run: php artisan route:list --path=pos-reconciliations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Verify Module workspace routes
+        run: php artisan route:list --name=module-workspaces
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
