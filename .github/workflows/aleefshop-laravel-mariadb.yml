@@ -82,6 +82,9 @@ jobs:
           php -l database/migrations/2026_12_09_000005_create_capability_registry_and_scope_policies.php
           php -l database/migrations/2026_12_09_000006_add_subscription_package_capability_fields.php
           php -l tests/Feature/EffectiveCapabilityResolverTest.php
+          php -l app/Services/PlatformWorkspaceScopeResolver.php
+          php -l app/Http/Controllers/Admin/PlatformWorkspaceController.php
+          php -l tests/Feature/PlatformWorkspaceScopeResolverTest.php
           php -l database/migrations/2026_12_09_000003_bind_pos_sessions_to_locations_and_finance_approval.php
           php -l scripts/build_ci_schema_only_sql.php
 
