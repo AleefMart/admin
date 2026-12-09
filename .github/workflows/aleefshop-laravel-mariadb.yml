@@ -65,6 +65,11 @@ jobs:
           php -l app/Http/Controllers/StorePanel/StockAdjustmentController.php
           php -l app/StorePanel/Services/PosNegativeStockPolicyService.php
           php -l app/Models/StorePanel/StockAdjustment.php
+          php -l database/migrations/2026_12_09_000001_create_store_branches_and_cash_counters.php
+          php -l database/migrations/2026_12_09_000002_add_country_governance_blind_close_and_entitlements.php
+          php -l database/migrations/2026_12_09_000003_bind_pos_sessions_to_locations_and_finance_approval.php
+          php -l database/migrations/2026_12_09_000003_create_platform_feature_controls.php
+          php -l database/migrations/2026_12_09_000003_create_pos_negative_stock_policy_controls.php
           php -l database/migrations/2026_12_09_000004_add_warehouse_to_stock_adjustments.php
           php -l app/Services/StoreDefaultSetupService.php
           php -l app/Providers/AppServiceProvider.php
@@ -72,6 +77,7 @@ jobs:
           php -l routes/admin.php
           php -l app/Services/PlatformCapabilityService.php
           php -l app/Http/Controllers/Admin/PlatformCapabilityController.php
+          php -l app/Http/Controllers/Admin/CountryWorkspaceController.php
           php -l app/Http/Middleware/StorePanel/EnsureModuleFeature.php
           php -l database/migrations/2026_12_09_000003_create_platform_feature_controls.php
           php -l tests/Feature/PlatformCapabilityHierarchyTest.php
@@ -80,6 +86,9 @@ jobs:
           php -l app/Services/SubscriptionEntitlementResolver.php
           php -l app/Services/EffectiveCapabilityResolver.php
           php -l database/migrations/2026_12_09_000005_create_capability_registry_and_scope_policies.php
+          php -l database/migrations/2026_12_09_000006_create_platform_capability_registry_and_scope_policies.php
+          php -l database/migrations/2026_12_09_000006_add_subscription_package_capability_fields.php
+          php -l database/migrations/2026_12_09_000007_add_subscription_capabilities_and_resource_limits.php
           php -l database/migrations/2026_12_09_000006_add_subscription_package_capability_fields.php
           php -l tests/Feature/EffectiveCapabilityResolverTest.php
           php -l app/Services/PlatformWorkspaceScopeResolver.php
@@ -114,6 +123,16 @@ jobs:
 
       - name: Verify POS reconciliation routes
         run: php artisan route:list --path=pos-reconciliations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Verify country workspace governance routes
+        run: php artisan route:list --name=country-workspaces
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
