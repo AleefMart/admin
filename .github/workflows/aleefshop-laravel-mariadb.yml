@@ -61,6 +61,11 @@ jobs:
           php -l app/Http/Controllers/StorePanel/PosRegisterController.php
           php -l app/Http/Controllers/StorePanel/PosReconciliationController.php
           php -l app/StorePanel/Services/InventoryService.php
+          php -l app/Http/Controllers/StorePanel/PosNegativeStockPolicyController.php
+          php -l app/Http/Controllers/StorePanel/StockAdjustmentController.php
+          php -l app/StorePanel/Services/PosNegativeStockPolicyService.php
+          php -l app/Models/StorePanel/StockAdjustment.php
+          php -l database/migrations/2026_12_09_000004_add_warehouse_to_stock_adjustments.php
           php -l app/Services/StoreDefaultSetupService.php
           php -l app/Providers/AppServiceProvider.php
           php -l routes/store_panel.php
