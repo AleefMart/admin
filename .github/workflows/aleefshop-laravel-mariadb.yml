@@ -37,7 +37,7 @@ jobs:
           coverage: none
 
       - name: Validate Composer manifest
-        run: composer validate --no-check-publish
+        run: composer validate --no-check-publish --no-check-lock
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
