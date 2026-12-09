@@ -63,6 +63,9 @@ jobs:
           php -l app/StorePanel/Services/InventoryService.php
           php -l app/Http/Controllers/StorePanel/PosNegativeStockPolicyController.php
           php -l app/Http/Controllers/StorePanel/StockAdjustmentController.php
+          php -l app/Http/Controllers/StorePanel/CashCounterController.php
+          php -l app/Http/Controllers/StorePanel/Inventory/BranchController.php
+          php -l app/Http/Controllers/StorePanel/Inventory/WarehouseController.php
           php -l app/StorePanel/Services/PosNegativeStockPolicyService.php
           php -l app/Models/StorePanel/StockAdjustment.php
           php -l database/migrations/2026_12_09_000001_create_store_branches_and_cash_counters.php
@@ -80,6 +83,7 @@ jobs:
           php -l app/Http/Controllers/Admin/CountryWorkspaceController.php
           php -l app/Http/Controllers/Admin/ZoneWorkspaceController.php
           php -l app/Http/Controllers/Admin/StoreWorkspaceController.php
+          php -l app/Http/Controllers/StorePanel/StoreBusinessFeatureController.php
           php -l app/Services/ScopePolicyResolver.php
           php -l app/Services/SubscriptionEntitlementResolver.php
           php -l app/Http/Controllers/Admin/CountryController.php
@@ -94,6 +98,8 @@ jobs:
           php -l app/Services/PlatformWorkspaceScopeResolver.php
           php -l app/Http/Controllers/Admin/PlatformWorkspaceController.php
           php -l tests/Feature/PlatformWorkspaceScopeResolverTest.php
+          php -l tests/Feature/AleefShopPosSchemaTest.php
+          php -l tests/Feature/AleefShopPosWorkflowTest.php
           php -l database/migrations/2026_12_09_000003_bind_pos_sessions_to_locations_and_finance_approval.php
           php -l scripts/build_ci_schema_only_sql.php
 
