@@ -65,6 +65,20 @@ jobs:
           php -l routes/store_panel.php
           php -l database/migrations/2026_12_09_000003_bind_pos_sessions_to_locations_and_finance_approval.php
 
+      - name: Restore schema-only platform baseline (no customer or business records)
+        run: |
+          php scripts/build_ci_schema_only_sql.php alefmart_database.sql /tmp/aleefmart-ci-schema-only.sql
+          sudo apt-get update
+          sudo apt-get install -y mariadb-client
+          mariadb --host=127.0.0.1 --port=3306 --user=root --password=root aleefmart < /tmp/aleefmart-ci-schema-only.sql
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
       - name: Execute all Laravel migrations on MariaDB
         run: php artisan migrate --force
         env:
