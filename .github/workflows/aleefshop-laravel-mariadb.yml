@@ -69,6 +69,12 @@ jobs:
           php -l app/Services/StoreDefaultSetupService.php
           php -l app/Providers/AppServiceProvider.php
           php -l routes/store_panel.php
+          php -l routes/admin.php
+          php -l app/Services/PlatformCapabilityService.php
+          php -l app/Http/Controllers/Admin/PlatformCapabilityController.php
+          php -l app/Http/Middleware/StorePanel/EnsureModuleFeature.php
+          php -l database/migrations/2026_12_09_000003_create_platform_feature_controls.php
+          php -l tests/Feature/PlatformCapabilityHierarchyTest.php
           php -l database/migrations/2026_12_09_000003_bind_pos_sessions_to_locations_and_finance_approval.php
           php -l scripts/build_ci_schema_only_sql.php
 
@@ -98,6 +104,16 @@ jobs:
 
       - name: Verify POS reconciliation routes
         run: php artisan route:list --path=pos-reconciliations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Verify global capability admin routes
+        run: php artisan route:list --name=platform-capabilities
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
