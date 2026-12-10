@@ -70,6 +70,7 @@ jobs:
           php -l app/Models/StorePanel/EcommerceOrder.php
           php -l app/Models/Order.php
           php -l database/migrations/2026_12_10_000001_add_country_tax_policy_snapshots_to_sales_and_orders.php
+          php -l database/migrations/2026_12_10_000004_create_commercial_agreement_engine.php
           php -l tests/Unit/CountryTaxPolicyCalculationTest.php
           php -l app/Http/Controllers/StorePanel/PosRegisterController.php
           php -l app/Http/Controllers/StorePanel/PosReconciliationController.php
