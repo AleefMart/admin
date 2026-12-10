@@ -75,6 +75,8 @@ jobs:
           php -l app/Http/Controllers/Vendor/SubscriptionController.php
           php -l routes/admin.php
           php -l routes/vendor.php
+          php -l app/Services/CommercialAgreementResolver.php
+          php -l tests/Feature/CommercialAgreementResolverTest.php
           php -l tests/Unit/CountryTaxPolicyCalculationTest.php
           php -l app/Http/Controllers/StorePanel/PosRegisterController.php
           php -l app/Http/Controllers/StorePanel/PosReconciliationController.php
