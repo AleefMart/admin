@@ -71,6 +71,8 @@ jobs:
           php -l app/Http/Controllers/Admin/OrderRewardSettlementController.php
           php -l app/Services/OrderRewardSettlementService.php
           php -l app/Services/OrderCommissionAssessmentService.php
+          php -l app/Services/CoinService.php
+          php -l tests/Feature/CoinServiceOrderSettlementTest.php
           php -l app/Models/StorePanel/EcommerceOrder.php
           php -l app/Models/Order.php
           php -l database/migrations/2026_12_10_000001_add_country_tax_policy_snapshots_to_sales_and_orders.php
