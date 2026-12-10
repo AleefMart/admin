@@ -80,6 +80,29 @@ jobs:
           php -l routes/admin.php
           php -l routes/vendor.php
           php -l app/Services/CommercialAgreementResolver.php
+          php -l app/Services/OrderRewardSettlementService.php
+          php -l app/Services/OrderCommissionAssessmentService.php
+          php -l app/Services/SubscriptionManagementService.php
+          php -l app/Jobs/SettleOrderRewardsAfterSevenDays.php
+          php -l app/Jobs/DeliverOrderRewardNotification.php
+          php -l app/Notifications/OrderRewardStatusNotification.php
+          php -l app/Console/Commands/DispatchDueOrderRewardSettlements.php
+          php -l app/Console/Commands/ProcessSubscriptionBilling.php
+          php -l app/Http/Controllers/Admin/OrderRewardSettlementController.php
+          php -l app/Http/Controllers/StorePanel/OrderRewardSettlementController.php
+          php -l app/Http/Controllers/Admin/SubscriptionManagementController.php
+          php -l app/StorePanel/Services/SaleReturnService.php
+          php -l app/Services/SubscriptionEntitlementResolver.php
+          php -l app/Models/Order.php
+          php -l app/Jobs/ReleaseOrderPointNextSevenDays.php
+          php -l app/Console/Kernel.php
+          php -l tests/Feature/OrderRewardSettlementServiceTest.php
+          php -l tests/Feature/SubscriptionManagementServiceTest.php
+          php -l tests/Feature/IndependentSubscriptionEntitlementTest.php
+          php -l database/migrations/2026_12_11_000001_create_order_reward_settlement_engine.php
+          php -l database/migrations/2026_12_11_000002_create_independent_subscription_engine.php
+          php -l database/migrations/2026_12_11_000003_seed_subscription_component_registry.php
+          php -l database/migrations/2026_12_11_000004_add_reward_settlement_dispatch_tracking.php
           php -l tests/Feature/CommercialAgreementResolverTest.php
           php -l tests/Unit/CountryTaxPolicyCalculationTest.php
           php -l app/Http/Controllers/StorePanel/PosRegisterController.php
@@ -245,6 +268,26 @@ jobs:
 
       - name: Verify Vendor order reward settlement hold routes
         run: php artisan route:list --name=order-reward-settlements
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Verify seven-day reward settlement routes
+        run: php artisan route:list --name=order-reward-settlements
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Verify independent subscription engine routes
+        run: php artisan route:list --name=subscription-engine
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
