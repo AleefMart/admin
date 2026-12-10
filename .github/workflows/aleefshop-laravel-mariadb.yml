@@ -67,6 +67,10 @@ jobs:
           php -l app/Services/CountryTaxPolicyResolver.php
           php -l app/Models/StorePanel/RestaurantOrder.php
           php -l app/Models/StorePanel/Sale.php
+          php -l app/Http/Controllers/Vendor/OrderRewardSettlementController.php
+          php -l app/Http/Controllers/Admin/OrderRewardSettlementController.php
+          php -l app/Services/OrderRewardSettlementService.php
+          php -l app/Services/OrderCommissionAssessmentService.php
           php -l app/Models/StorePanel/EcommerceOrder.php
           php -l app/Models/Order.php
           php -l database/migrations/2026_12_10_000001_add_country_tax_policy_snapshots_to_sales_and_orders.php
@@ -231,6 +235,16 @@ jobs:
 
       - name: Verify Vendor commercial agreement routes
         run: php artisan route:list --name=commercial-agreements
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Verify Vendor order reward settlement hold routes
+        run: php artisan route:list --name=order-reward-settlements
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
