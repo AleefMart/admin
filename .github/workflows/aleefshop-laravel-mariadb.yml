@@ -217,6 +217,26 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
 
+      - name: Verify Master Admin commercial agreement routes
+        run: php artisan route:list --name=commercial-agreements
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Verify Vendor commercial agreement routes
+        run: php artisan route:list --name=commercial-agreements
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
       - name: Compile Blade templates
         run: php artisan view:cache
         env:
