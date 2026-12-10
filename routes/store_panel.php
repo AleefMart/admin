@@ -62,6 +62,8 @@ use App\Http\Controllers\StorePanel\StaffReportController;
 use App\Http\Controllers\StorePanel\StockAdjustmentController;
 use App\Http\Controllers\StorePanel\StockReportController;
 use App\Http\Controllers\StorePanel\StoreSettingController;
+use App\Http\Controllers\StorePanel\StoreBusinessFeatureController;
+use App\Http\Controllers\StorePanel\StoreServiceCoverageController;
 use App\Http\Controllers\StorePanel\StorePointWalletController;
 use App\Http\Controllers\StorePanel\SupplierController;
 use App\Http\Controllers\StorePanel\SupplierPaymentController;
@@ -83,9 +85,12 @@ use App\Http\Controllers\StorePanel\VehicleController;
 use App\Http\Controllers\StorePanel\VatSettingController;
 use App\Http\Controllers\StorePanel\EcommerceDeliveryAssignmentController;
 use App\Http\Controllers\StorePanel\PosRegisterController;
+use App\Http\Controllers\StorePanel\PosNegativeStockPolicyController;
+use App\Http\Controllers\StorePanel\PosReconciliationController;
 use App\Http\Controllers\StorePanel\CourierCargoController;
 use App\Http\Controllers\StorePanel\CourierDeliveryController;
 use App\Http\Controllers\StorePanel\Inventory\WarehouseController as InventoryWarehouseController;
+use App\Http\Controllers\StorePanel\Inventory\BranchController as InventoryBranchController;
 use App\Http\Controllers\StorePanel\Inventory\InventoryController;
 use App\Http\Controllers\StorePanel\Inventory\StockTransferController as InventoryStockTransferController;
 use App\Http\Controllers\StorePanel\Vendor\StoreContextController;
@@ -511,6 +516,27 @@ Route::middleware(['store-panel.auth', 'store-panel.context', 'store-panel.modul
             Route::get('/sessions/{session}/print', [PosRegisterController::class, 'sessionReport'])->name('report.print');
         });
 
+    Route::prefix('pos-reconciliations')->name('pos-reconciliations.')
+        ->middleware(CheckPermission::class . ':pos_reconciliation.review,accounting.manage,accounts.manage')
+        ->group(function () {
+            Route::get('/', [PosReconciliationController::class, 'index'])->name('index');
+            Route::get('/{reconciliationId}', [PosReconciliationController::class, 'show'])->whereNumber('reconciliationId')->name('show');
+            Route::post('/{reconciliationId}/review', [PosReconciliationController::class, 'review'])->whereNumber('reconciliationId')->name('review');
+            Route::post('/{reconciliationId}/post', [PosReconciliationController::class, 'post'])->whereNumber('reconciliationId')->name('post');
+        });
+
+    Route::prefix('pos-settings')->name('pos-settings.')->group(function () {
+        Route::get('/negative-stock-policy/manage', [PosNegativeStockPolicyController::class, 'index'])
+            ->middleware(CheckPermission::class . ':pos.settings.view')
+            ->name('negative-stock-policy.manage');
+        Route::get('/negative-stock-policy', [PosNegativeStockPolicyController::class, 'show'])
+            ->middleware(CheckPermission::class . ':pos.settings.view')
+            ->name('negative-stock-policy.show');
+        Route::put('/negative-stock-policy', [PosNegativeStockPolicyController::class, 'update'])
+            ->middleware(CheckPermission::class . ':pos.settings.manage')
+            ->name('negative-stock-policy.update');
+    });
+
     Route::prefix('pos')->middleware(CheckPermission::class . ':sales.view')->group(function () {
         Route::get('/', [POSController::class, 'index'])->name('pos.index');
 
@@ -721,6 +747,10 @@ Route::middleware(['store-panel.auth', 'store-panel.context', 'store-panel.modul
     Route::prefix('store-settings')->name('store-settings.')->middleware(CheckPermission::class . ':store_settings.manage')->group(function () {
         Route::get('/edit', [StoreSettingController::class, 'edit'])->name('edit');
         Route::put('/', [StoreSettingController::class, 'update'])->name('update');
+        Route::get('/business-features', [StoreBusinessFeatureController::class, 'index'])->name('business-features.index');
+        Route::put('/business-features', [StoreBusinessFeatureController::class, 'update'])->name('business-features.update');
+        Route::get('/service-coverage', [StoreServiceCoverageController::class, 'index'])->name('service-coverage.index');
+        Route::put('/service-coverage', [StoreServiceCoverageController::class, 'update'])->name('service-coverage.update');
     });
 
 
@@ -984,6 +1014,7 @@ Route::middleware(['store-panel.auth', 'store-panel.context', 'store-panel.modul
         Route::post('/alerts/{alert}/resolve', [InventoryController::class, 'resolveAlert'])->middleware(CheckPermission::class . ':inventory_alerts.view')->name('alerts.resolve');
         Route::post('/alerts/scan-expiry', [InventoryController::class, 'scanExpiry'])->middleware(CheckPermission::class . ':inventory_alerts.view')->name('alerts.scan-expiry');
         Route::resource('warehouses', InventoryWarehouseController::class)->middleware(CheckPermission::class . ':warehouses.manage');
+        Route::resource('branches', InventoryBranchController::class)->except(['show'])->middleware(CheckPermission::class . ':warehouses.manage');
         Route::get('/stock-receives', [InventoryStockTransferController::class, 'receivingIndex'])->middleware(CheckPermission::class . ':stock_transfers.view')->name('stock-receives.index');
         Route::get('/stock-receives/{stockTransfer}', [InventoryStockTransferController::class, 'receivingShow'])->middleware(CheckPermission::class . ':stock_transfers.view')->name('stock-receives.show');
         Route::get('/stock-transfers', [InventoryStockTransferController::class, 'index'])->middleware(CheckPermission::class . ':stock_transfers.view')->name('stock-transfers.index');

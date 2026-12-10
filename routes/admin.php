@@ -41,6 +41,60 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::post('remove_image', 'BusinessSettingsController@remove_image')->name('remove_image');
         Route::get('system-currency', 'SystemController@system_currency')->name('system_currency');
         
+        // AleefShop Global Multi-Country Control Plane (Super Admin only).
+        Route::get('business-settings/platform-workspaces', 'PlatformWorkspaceController@index')
+            ->middleware('module:settings')
+            ->name('business-settings.platform-workspaces.index');
+
+        // Business Module workspace reads the existing Module master and module_zone coverage.
+        Route::get('business-settings/module-workspaces/{module}', 'ModuleWorkspaceController@index')
+            ->whereNumber('module')->middleware('module:settings')
+            ->name('business-settings.module-workspaces.index');
+
+        // Store business, subscription capacity and physical location workspace.
+        Route::get('business-settings/store-workspaces/{store}', 'StoreWorkspaceController@index')
+            ->whereNumber('store')->middleware('module:settings')
+            ->name('business-settings.store-workspaces.index');
+        Route::put('business-settings/store-workspaces/{store}', 'StoreWorkspaceController@update')
+            ->whereNumber('store')->middleware('module:settings')
+            ->name('business-settings.store-workspaces.update');
+
+        // Zone operational workspace reuses the existing zones and module_zone masters.
+        Route::get('business-settings/zone-workspaces/{zone}', 'ZoneWorkspaceController@index')
+            ->whereNumber('zone')->middleware('module:settings')
+            ->name('business-settings.zone-workspaces.index');
+        Route::put('business-settings/zone-workspaces/{zone}', 'ZoneWorkspaceController@update')
+            ->whereNumber('zone')->middleware('module:settings')
+            ->name('business-settings.zone-workspaces.update');
+
+        // Country profile workspace with draft / submit / maker-checker approval / publish lifecycle.
+        Route::get('business-settings/country-workspaces', 'CountryWorkspaceController@index')
+            ->middleware('module:settings')
+            ->name('business-settings.country-workspaces.index');
+        Route::post('business-settings/country-workspaces/draft', 'CountryWorkspaceController@saveDraft')
+            ->middleware('module:settings')
+            ->name('business-settings.country-workspaces.draft');
+        Route::post('business-settings/country-workspaces/tax-draft', 'CountryWorkspaceController@saveTaxDraft')
+            ->middleware('module:settings')
+            ->name('business-settings.country-workspaces.tax-draft');
+        Route::post('business-settings/country-workspaces/{revision}/submit', 'CountryWorkspaceController@submit')
+            ->whereNumber('revision')->middleware('module:settings')
+            ->name('business-settings.country-workspaces.submit');
+        Route::post('business-settings/country-workspaces/{revision}/approve', 'CountryWorkspaceController@approve')
+            ->whereNumber('revision')->middleware('module:settings')
+            ->name('business-settings.country-workspaces.approve');
+        Route::post('business-settings/country-workspaces/{revision}/publish', 'CountryWorkspaceController@publish')
+            ->whereNumber('revision')->middleware('module:settings')
+            ->name('business-settings.country-workspaces.publish');
+
+        // Root-level module, feature and Store button availability controls.
+        Route::get('business-settings/platform-capabilities', 'PlatformCapabilityController@index')
+            ->middleware('module:settings')
+            ->name('business-settings.platform-capabilities.index');
+        Route::put('business-settings/platform-capabilities', 'PlatformCapabilityController@update')
+            ->middleware('module:settings')
+            ->name('business-settings.platform-capabilities.update');
+
         // Country management routes
         Route::group(['prefix' => 'country', 'as' => 'country.'], function () {
             Route::get('/', 'CountryController@getCountries')->name('list');

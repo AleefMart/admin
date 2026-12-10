@@ -9,6 +9,8 @@ use App\Models\Zone;
 use App\Models\Admin;
 use App\Models\Order;
 use App\Models\Store;
+use App\Models\StorePanel\StoreConfig;
+use App\Services\CountryTaxPolicyResolver;
 use App\Models\Coupon;
 use App\Models\Refund;
 use App\Mail\PlaceOrder;
@@ -46,6 +48,48 @@ use Illuminate\Support\Facades\Schema;
 
 class OrderController extends Controller
 {
+
+    /**
+     * Use the published Country VAT policy for online ordering when one exists.
+     * Otherwise preserve the legacy Store.tax + global tax_included behaviour.
+     */
+    private function resolveOrderVatSettings(Store $store, CountryTaxPolicyResolver $taxPolicies): array
+    {
+        $storeConfig = StoreConfig::withoutGlobalScopes()
+            ->where('store_id', (int) $store->id)
+            ->first();
+
+        $profile = $taxPolicies->effectiveForStore(
+            (int) $store->id,
+            $storeConfig,
+            $store
+        );
+
+        if ($profile['country_policy_configured'] || $storeConfig !== null) {
+            return [
+                'rate' => $profile['vat_enabled'] ? (float) $profile['vat_rate'] : 0.0,
+                'price_mode' => $profile['vat_price_mode'],
+                'revision_id' => $profile['country_tax_revision_id'] ?? null,
+                'policy_version' => $profile['country_tax_policy_version'] ?? null,
+                'registration_missing' => (bool) (
+                    $profile['vat_enabled']
+                    && $profile['registration_required']
+                    && trim((string) ($profile['vat_registration_no'] ?? '')) === ''
+                ),
+            ];
+        }
+
+        $taxIncluded = BusinessSetting::where('key', 'tax_included')->value('value');
+
+        return [
+            'rate' => max(0, (float) ($store->tax ?? 0)),
+            'price_mode' => (string) $taxIncluded === '1' ? 'inclusive' : 'exclusive',
+            'revision_id' => null,
+            'policy_version' => null,
+            'registration_missing' => false,
+        ];
+    }
+
     public function track_order(Request $request)
     {
         $validator = Validator::make($request->all(), [
@@ -93,7 +137,7 @@ class OrderController extends Controller
         return response()->json($order, 200);
     }
 
-    public function place_order(Request $request)
+    public function place_order(Request $request, CountryTaxPolicyResolver $taxPolicies, StoreServiceCoverageResolver $serviceCoverage)
     {
         $validator = Validator::make($request->all(), [
             'order_amount' => 'required',
@@ -114,6 +158,9 @@ class OrderController extends Controller
             'contact_person_email' => $request->user ? 'nullable' : 'required',
             'password' => $request->create_new_user ? ['required', Password::min(8)] : 'nullable',
             'currency_code' => 'nullable|string|size:3|exists:currencies,currency_code',
+            'service_mode' => 'nullable|in:zone,nearby,global',
+            'country_code' => 'nullable|string|size:2|exists:countries,iso2',
+            'fulfillment' => 'nullable|in:delivery,shipping',
         ]);
 
         if ($validator->fails()) {
@@ -290,39 +337,69 @@ class OrderController extends Controller
 
 
         $zone = null;
-        if ($request->latitude && $request->longitude) {
-            $point = new Point($request->latitude, $request->longitude);
-            if ($request->order_type == 'parcel') {
-            // if(isset($request->sender_zone_id) ){
-                // $zone_id = $request->sender_zone_id;
-                $zone_ids = $request->header('zoneId') ? json_decode($request->header('zoneId'), true) :[];
-                $zone = Zone::whereIn('id', $zone_ids)->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->wherehas('modules',function($q){
-                    $q->where('module_type','parcel');
-                })->first();
-            } else{
-                $store = Store::with(['discount', 'store_sub'])->selectRaw('*, IF(((select count(*) from `store_schedule` where `stores`.`id` = `store_schedule`.`store_id` and `store_schedule`.`day` = ' . $schedule_at->format('w') . ' and `store_schedule`.`opening_time` < "' . $schedule_at->format('H:i:s') . '" and `store_schedule`.`closing_time` >"' . $schedule_at->format('H:i:s') . '") > 0), true, false) as open')->where('id', $request->store_id)->first();
+        $serviceMode = $request->input('service_mode', 'zone');
 
-                if (!$store) {
-                    return response()->json([
-                        'errors' => [
-                            ['code' => 'order_time', 'message' => translate('messages.store_not_found')]
-                        ]
-                    ], 404);
-                }
-                $zone_id = isset($store) ? [$store->zone_id] : json_decode($request->header('zoneId'), true);
-                $zone = Zone::where('id', $zone_id)->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))->first();
+        if ($request->order_type === 'parcel') {
+            if ($request->latitude && $request->longitude) {
+                $zoneIds = $request->header('zoneId') ? json_decode($request->header('zoneId'), true) : [];
+                $zone = Zone::whereIn('id', is_array($zoneIds) ? $zoneIds : [])
+                    ->whereContains('coordinates', new Point($request->latitude, $request->longitude, POINT_SRID))
+                    ->whereHas('modules', function ($query) {
+                        $query->where('module_type', 'parcel');
+                    })->first();
+            }
+            if (! $zone) {
+                return response()->json([
+                    'errors' => [['code' => 'coordinates', 'message' => translate('messages.out_of_coverage')]],
+                ], 403);
+            }
+        } else {
+            $store = Store::with(['discount', 'store_sub'])
+                ->selectRaw('*, IF(((select count(*) from `store_schedule` where `stores`.`id` = `store_schedule`.`store_id` and `store_schedule`.`day` = ' . $schedule_at->format('w') . ' and `store_schedule`.`opening_time` < "' . $schedule_at->format('H:i:s') . '" and `store_schedule`.`closing_time` >"' . $schedule_at->format('H:i:s') . '") > 0), true, false) as open')
+                ->where('id', $request->store_id)
+                ->first();
+
+            if (! $store) {
+                return response()->json([
+                    'errors' => [['code' => 'order_time', 'message' => translate('messages.store_not_found')]],
+                ], 404);
             }
 
+            if ($request->order_type === 'delivery') {
+                $fulfillment = $serviceMode === 'global'
+                    ? 'shipping'
+                    : $request->input('fulfillment', 'delivery');
+
+                $coverageDecision = $serviceCoverage->evaluate(
+                    (int) $store->id,
+                    $serviceMode,
+                    (float) $request->latitude,
+                    (float) $request->longitude,
+                    $request->input('country_code'),
+                    $fulfillment
+                );
+
+                if (! ($coverageDecision['allowed'] ?? false)) {
+                    return response()->json([
+                        'errors' => [[
+                            'code' => 'service_coverage',
+                            'message' => 'This Store cannot accept the order for the selected service mode and destination.',
+                            'reason' => $coverageDecision['reason'] ?? 'not_serviceable',
+                        ]],
+                    ], 403);
+                }
+            } elseif (! (bool) $store->take_away) {
+                return response()->json([
+                    'errors' => [['code' => 'order_type', 'message' => 'This Store does not accept pickup / take-away orders.']],
+                ], 403);
+            }
+
+            // Keep the Store's home Zone as the order's operational owner for
+            // Nearby / Global fulfilment; only Zone mode applies Zone surcharge.
+            $zone = $store->zone_id ? Zone::whereKey((int) $store->zone_id)->first() : null;
         }
 
-        if (!$zone) {
-            $errors = [];
-            array_push($errors, ['code' => 'coordinates', 'message' => translate('messages.out_of_coverage')]);
-            return response()->json([
-                'errors' => $errors
-            ], 403);
-        }
-        if( $zone && $zone->increased_delivery_fee_status == 1){
+        if ($serviceMode === 'zone' && $zone && $zone->increased_delivery_fee_status == 1) {
             $increased=$zone->increased_delivery_fee ?? 0;
         }
 
@@ -572,7 +649,13 @@ class OrderController extends Controller
         $order->cutlery = $request->cutlery ? 1 : 0;
         $order->is_guest = $request->user ? 0 : 1;
         $order->otp = rand(1000, 9999);
-        $order->zone_id = isset($zone) ? $zone->id : end(json_decode($request->header('zoneId'), true));
+        $order->zone_id = isset($zone) ? $zone->id : ($store?->zone_id ?: null);
+        if (Schema::hasColumn('orders', 'service_mode')) {
+            $order->service_mode = $request->order_type === 'parcel' ? 'zone' : $serviceMode;
+        }
+        if (Schema::hasColumn('orders', 'destination_country_code')) {
+            $order->destination_country_code = strtoupper((string) ($request->input('country_code') ?: ($store?->country_code ?? '')));
+        }
         $order->module_id = $request->header('moduleId');
         $order->parcel_category_id = $request->parcel_category_id;
         $order->receiver_details = json_decode($request->receiver_details);
@@ -923,15 +1006,20 @@ class OrderController extends Controller
 
 
 
-            $tax = ($store->tax > 0) ? $store->tax : 0;
-            $order->tax_status = 'excluded';
-
-            $tax_included = BusinessSetting::where(['key' => 'tax_included'])->first() ?  BusinessSetting::where(['key' => 'tax_included'])->first()->value : 0;
-            if ($tax_included ==  1) {
-                $order->tax_status = 'included';
+            $vatSettings = $this->resolveOrderVatSettings($store, $taxPolicies);
+            if ($vatSettings['registration_missing']) {
+                return response()->json([
+                    'errors' => [
+                        ['code' => 'vat_registration_no', 'message' => 'This Store must complete its VAT registration before accepting taxable online orders.'],
+                    ],
+                ], 422);
             }
 
-            $total_tax_amount = Helpers::product_tax($total_price, $tax, $order->tax_status == 'included');
+            $tax = (float) $vatSettings['rate'];
+            $order->tax_status = $vatSettings['price_mode'] === 'inclusive' ? 'included' : 'excluded';
+            $order->country_tax_revision_id = $vatSettings['revision_id'];
+            $order->country_tax_policy_version = $vatSettings['policy_version'];
+            $total_tax_amount = Helpers::product_tax($total_price, $tax, $order->tax_status === 'included');
 
             $tax_a = $order->tax_status == 'included' ? 0 : $total_tax_amount;
 
@@ -1088,6 +1176,9 @@ class OrderController extends Controller
 
            
 
+            // All order lines and payment rows have been written. Post the
+            // same idempotent ecommerce journal source used by StorePanel.
+            \App\StorePanel\Services\Accounting\AccountingEventBridge::syncOrderTableRecord((int) $order->id);
             DB::commit();
 
             // START SERVICE: Affiliate and other Loyalty Point Distribute here ....... 
@@ -1146,7 +1237,7 @@ class OrderController extends Controller
             ]
         ], 403);
     }
-    public function prescription_place_order(Request $request)
+    public function prescription_place_order(Request $request, CountryTaxPolicyResolver $taxPolicies)
     {
         $validator = Validator::make($request->all(), [
             'store_id' => 'required_unless:order_type,parcel',
@@ -1490,15 +1581,20 @@ class OrderController extends Controller
 
 
 
-        $tax = ($store->tax > 0) ? $store->tax : 0;
-        $order->tax_status = 'excluded';
-
-        $tax_included = BusinessSetting::where(['key' => 'tax_included'])->first() ?  BusinessSetting::where(['key' => 'tax_included'])->first()->value : 0;
-        if ($tax_included ==  1) {
-            $order->tax_status = 'included';
+        $vatSettings = $this->resolveOrderVatSettings($store, $taxPolicies);
+        if ($vatSettings['registration_missing']) {
+            return response()->json([
+                'errors' => [
+                    ['code' => 'vat_registration_no', 'message' => 'This Store must complete its VAT registration before accepting taxable prescription orders.'],
+                ],
+            ], 422);
         }
 
-        $total_tax_amount = Helpers::product_tax($total_price, $tax, $order->tax_status == 'included');
+        $tax = (float) $vatSettings['rate'];
+        $order->tax_status = $vatSettings['price_mode'] === 'inclusive' ? 'included' : 'excluded';
+        $order->country_tax_revision_id = $vatSettings['revision_id'];
+        $order->country_tax_policy_version = $vatSettings['policy_version'];
+        $total_tax_amount = Helpers::product_tax($total_price, $tax, $order->tax_status === 'included');
 
         $tax_a = $order->tax_status == 'included' ? 0 : $total_tax_amount;
 
@@ -1555,6 +1651,9 @@ class OrderController extends Controller
             if($order->is_guest  == 0 && $order->user_id ){
                 $this->createCashBackHistory($order->order_amount, $order->user_id,$order->id);
             }
+            // All order lines and payment rows have been written. Post the
+            // same idempotent ecommerce journal source used by StorePanel.
+            \App\StorePanel\Services\Accounting\AccountingEventBridge::syncOrderTableRecord((int) $order->id);
             DB::commit();
             if($order->payment_method != 'digital_payment'){
                 Helpers::send_order_notification($order);

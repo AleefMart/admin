@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\StorePanel;
 
 use App\StorePanel\Helpers\storeConfigHelper;
+use App\Services\CountryTaxPolicyResolver;
 use App\Models\StorePanel\Product;
 use App\Models\StorePanel\AddOn;
 use App\Models\StorePanel\ProductBundle;
@@ -21,6 +22,7 @@ use App\Models\StorePanel\RestaurantOrder;
 use App\Models\StorePanel\User;
 use App\StorePanel\Services\StoreDocumentNumberService;
 use App\StorePanel\Services\InventoryService;
+use App\StorePanel\Services\PosNegativeStockPolicyService;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,6 +46,11 @@ class POSController extends Controller
         $zoneId = storeConfigHelper::zoneId();
         $storeSettings = storeConfigHelper::store();
         $storeConfig = StoreConfig::query()->where('store_id', $storeId)->first();
+        $vatProfile = app(CountryTaxPolicyResolver::class)->effectiveForStore(
+            (int) $storeId,
+            $storeConfig,
+            $storeSettings
+        );
         $deliveryOptions = $this->deliveryOptionsForStore($storeSettings, $storeConfig);
 
         // Register sessions are explicitly opened/submitted by the cashier.
@@ -104,6 +111,7 @@ class POSController extends Controller
             'initialOnlineOrderId' => (int) $request->query('online_order_id', 0),
             'storeSettings'    => $storeSettings,
             'storeConfig'      => $storeConfig,
+            'vatProfile'       => $vatProfile,
             'deliveryOptions'  => $deliveryOptions,
         ]);
     }
@@ -132,11 +140,14 @@ class POSController extends Controller
         return DB::transaction(function () use ($v, $storeId, $actorId, $actorType) {
             // Serialize register opening on the register row so two cashiers cannot
             // race through an empty-session check and open the same till.
-            PosRegister::query()
+            $register = PosRegister::query()
                 ->where('store_id', $storeId)
                 ->whereKey((int) $v['pos_register_id'])
                 ->lockForUpdate()
                 ->firstOrFail();
+
+            $location = $this->resolveRegisterLocation($register, $storeId);
+            $register->forceFill($location)->save();
 
             $occupied = PosRegisterSession::query()
                 ->where('store_id', $storeId)
@@ -165,6 +176,9 @@ class POSController extends Controller
             $sessionPayload = [
                 'store_id' => $storeId,
                 'pos_register_id' => (int) $v['pos_register_id'],
+                'branch_id' => $location['branch_id'],
+                'cash_counter_id' => $location['cash_counter_id'],
+                'warehouse_id' => $location['warehouse_id'],
                 'opened_by' => $actorId,
                 'opened_at' => now(),
                 'opening_cash' => (float) $v['opening_cash'],
@@ -181,6 +195,147 @@ class POSController extends Controller
                 'session' => $session,
             ]);
         });
+    }
+
+    private function resolveRegisterLocation(PosRegister $register, int $storeId): array
+    {
+        $branch = DB::table('branches')
+            ->where('store_id', $storeId)
+            ->where('is_default', 1)
+            ->where('is_active', 1)
+            ->whereNull('deleted_at')
+            ->orderBy('id')
+            ->first();
+
+        if (! $branch) {
+            $mainType = DB::table('branches')
+                ->where('store_id', $storeId)
+                ->where('branch_type', 'main')
+                ->whereNull('deleted_at')
+                ->orderBy('id')
+                ->first();
+
+            if ($mainType) {
+                DB::table('branches')->where('id', $mainType->id)->update([
+                    'is_default' => 1,
+                    'is_active' => 1,
+                    'updated_at' => now(),
+                ]);
+                $branch = DB::table('branches')->where('id', $mainType->id)->first();
+            }
+
+            $existingMain = $branch ?: DB::table('branches')
+                ->where('store_id', $storeId)
+                ->where('code', 'MAIN-S' . $storeId)
+                ->first();
+
+            if (! $branch && $existingMain) {
+                DB::table('branches')->where('id', $existingMain->id)->update([
+                    'deleted_at' => null,
+                    'is_default' => 1,
+                    'is_active' => 1,
+                    'updated_at' => now(),
+                ]);
+                $branch = DB::table('branches')->where('id', $existingMain->id)->first();
+            } elseif (! $branch) {
+                $branchId = DB::table('branches')->insertGetId([
+                    'store_id' => $storeId,
+                    'code' => 'MAIN-S' . $storeId,
+                    'name' => 'Main Branch',
+                    'branch_type' => 'main',
+                    'is_default' => 1,
+                    'is_active' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $branch = DB::table('branches')->where('id', $branchId)->first();
+            }
+        }
+
+        $vendorId = (int) storeConfigHelper::vendorId();
+        $warehouseId = (int) ($register->warehouse_id ?: InventoryService::defaultWarehouseIdForStore($storeId, $vendorId ?: null));
+        $warehouse = DB::table('warehouses')
+            ->where('id', $warehouseId)
+            ->where('store_id', $storeId)
+            ->when($vendorId > 0, fn ($query) => $query->where(fn ($scope) => $scope->where('vendor_id', $vendorId)->orWhereNull('vendor_id')))
+            ->where('is_active', 1)
+            ->lockForUpdate()
+            ->first();
+
+        abort_unless($warehouse, 422, 'Register warehouse is inactive or outside this store.');
+
+        $branchId = (int) ($register->branch_id ?: ($warehouse->branch_id ?: $branch->id));
+        $ownedBranch = DB::table('branches')
+            ->where('id', $branchId)
+            ->where('store_id', $storeId)
+            ->where('is_active', 1)
+            ->whereNull('deleted_at')
+            ->exists();
+        abort_unless($ownedBranch, 422, 'Register branch is inactive or outside this store.');
+
+        if ($warehouse->branch_id && (int) $warehouse->branch_id !== $branchId) {
+            abort(422, 'The register warehouse belongs to a different branch.');
+        }
+
+        if (! $warehouse->branch_id) {
+            DB::table('warehouses')->where('id', $warehouseId)->where('store_id', $storeId)->update([
+                'branch_id' => $branchId,
+                'updated_at' => now(),
+            ]);
+        }
+
+        $counter = $register->cash_counter_id
+            ? DB::table('cash_counters')->where('id', $register->cash_counter_id)->where('store_id', $storeId)->where('branch_id', $branchId)->where('is_active', 1)->whereNull('deleted_at')->first()
+            : null;
+
+        if (! $counter) {
+            $counter = DB::table('cash_counters')
+                ->where('store_id', $storeId)
+                ->where('branch_id', $branchId)
+                ->where('is_default', 1)
+                ->where('is_active', 1)
+                ->whereNull('deleted_at')
+                ->orderBy('id')
+                ->first();
+        }
+
+        if (! $counter) {
+            $existingCounter = DB::table('cash_counters')
+                ->where('branch_id', $branchId)
+                ->where('code', 'MAIN-POS-' . $storeId)
+                ->first();
+
+            if ($existingCounter) {
+                DB::table('cash_counters')->where('id', $existingCounter->id)->update([
+                    'deleted_at' => null,
+                    'is_default' => 1,
+                    'is_active' => 1,
+                    'updated_at' => now(),
+                ]);
+                $counter = DB::table('cash_counters')->where('id', $existingCounter->id)->first();
+            } else {
+                $counterId = DB::table('cash_counters')->insertGetId([
+                    'store_id' => $storeId,
+                    'branch_id' => $branchId,
+                    'code' => 'MAIN-POS-' . $storeId,
+                    'name' => 'Main Cash Counter',
+                    'counter_type' => 'pos',
+                    'is_default' => 1,
+                    'is_active' => 1,
+                    'created_at' => now(),
+                    'updated_at' => now(),
+                ]);
+                $counter = DB::table('cash_counters')->where('id', $counterId)->first();
+            }
+        }
+
+        abort_unless($counter && (int) $counter->branch_id === $branchId && (int) $counter->is_active === 1 && empty($counter->deleted_at), 422, 'Cash counter must be active and belong to the same branch as the register.');
+
+        return [
+            'branch_id' => $branchId,
+            'cash_counter_id' => (int) $counter->id,
+            'warehouse_id' => $warehouseId,
+        ];
     }
 
     private function currentOpenRegisterSession(?int $sessionId = null): ?PosRegisterSession
@@ -208,10 +363,24 @@ class POSController extends Controller
             return response()->json(['ok' => false, 'message' => 'Open register session not found.'], 404);
         }
 
+        // Blind-count rule: no monetary aggregate is returned to the cashier.
+        // Even total sales could reveal the expected drawer amount in a cash-only shift.
+        $summary = $this->registerSummary($session, $this->currentStoreId());
+
         return response()->json([
             'ok' => true,
-            'session' => $session->load('register:id,name,location'),
-            'summary' => $this->registerSummary($session, $this->currentStoreId()),
+            'session' => [
+                'id' => $session->id,
+                'pos_register_id' => $session->pos_register_id,
+                'opened_at' => $session->opened_at,
+                'opening_cash' => (float) $session->opening_cash,
+                'status' => $session->status,
+                'register' => $session->register()->first(['id', 'name', 'location']),
+            ],
+            'summary' => [
+                'transaction_count' => (int) $summary['transaction_count'],
+                'finance_totals_hidden' => true,
+            ],
         ]);
     }
 
@@ -223,6 +392,8 @@ class POSController extends Controller
         $v = $request->validate([
             'session_id' => ['required', 'integer'],
             'closing_cash' => ['required', 'numeric', 'min:0'],
+            'declared_tenders' => ['nullable', 'array'],
+            'declared_tenders.*' => ['numeric', 'min:0'],
             'closing_note' => ['nullable', 'string', 'max:255'],
         ]);
 
@@ -230,46 +401,175 @@ class POSController extends Controller
             $sessionQuery = PosRegisterSession::query()
                 ->where('store_id', $storeId)
                 ->where('opened_by', $actorId);
+
             if (Schema::hasColumn('pos_register_sessions', 'opened_by_type')) {
                 $sessionQuery->where('opened_by_type', $actorType);
             }
+
             $session = $sessionQuery
                 ->whereKey((int) $v['session_id'])
                 ->where('status', 'open')
                 ->lockForUpdate()
                 ->firstOrFail();
 
+            abort_if($session->locked_at || $session->blind_close_submitted_at, 409, 'This POS session has already been submitted and locked.');
+
+            if (! $session->warehouse_id || ! $session->branch_id || ! $session->cash_counter_id) {
+                throw ValidationException::withMessages([
+                    'session_id' => 'This session has no verified Branch, Warehouse and Cash Counter. Close it only after location mapping is repaired.',
+                ]);
+            }
+
+            $existing = DB::table('pos_session_reconciliations')
+                ->where('pos_register_session_id', $session->id)
+                ->lockForUpdate()
+                ->first();
+
+            abort_if($existing, 409, 'A reconciliation already exists for this POS session.');
+
             $summary = $this->registerSummary($session, $storeId);
-            $closingCash = round((float) $v['closing_cash'], 2);
+            $declaredCash = round((float) $v['closing_cash'], 2);
+            $expectedCash = round((float) $summary['expected_cash'], 2);
+            $cashVariance = round($declaredCash - $expectedCash, 2);
+            $declaredTenders = collect($v['declared_tenders'] ?? [])
+                ->mapWithKeys(fn ($amount, $code) => [strtolower(trim((string) $code)) => round((float) $amount, 2)])
+                ->all();
+            if (isset($declaredTenders['cash']) && abs((float) $declaredTenders['cash'] - $declaredCash) > 0.009) {
+                throw ValidationException::withMessages([
+                    'declared_tenders.cash' => 'The declared cash tender must equal the counted closing cash.',
+                ]);
+            }
+            $declaredTenders['cash'] = $declaredCash;
+            $expectedTenders = $this->registerTenderSummary($session, $storeId);
+            // The cash tender expected for reconciliation is the drawer total:
+            // opening float + cash receipts + cash-in - cash-out - cash refunds.
+            $expectedTenders['cash'] = $expectedCash;
+            ksort($expectedTenders);
+            $currencyCode = DB::table('warehouses')
+                ->where('id', $session->warehouse_id)
+                ->where('store_id', $storeId)
+                ->value('currency_code') ?: config('currency.default', 'BDT');
+            $now = now();
+
+            $reconciliationId = DB::table('pos_session_reconciliations')->insertGetId([
+                'store_id' => $storeId,
+                'branch_id' => $session->branch_id,
+                'cash_counter_id' => $session->cash_counter_id,
+                'pos_register_id' => $session->pos_register_id,
+                'pos_register_session_id' => $session->id,
+                'currency_code' => strtoupper(substr((string) $currencyCode, 0, 3)),
+                'declared_cash' => $declaredCash,
+                'expected_cash' => $expectedCash,
+                'cash_variance' => $cashVariance,
+                'declared_tenders' => json_encode($declaredTenders, JSON_THROW_ON_ERROR),
+                'expected_tenders' => json_encode($expectedTenders, JSON_THROW_ON_ERROR),
+                'status' => 'pending',
+                'submitted_by' => $actorId,
+                'submitted_by_type' => $actorType,
+                'submitted_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
 
             $session->update([
                 'closed_by' => $actorId,
                 ...(Schema::hasColumn('pos_register_sessions', 'closed_by_type') ? ['closed_by_type' => $actorType] : []),
-                'closed_at' => now(),
-                'closing_cash' => $closingCash,
+                'closed_at' => $now,
+                'closing_cash' => $declaredCash,
+                'cashier_declared_cash' => $declaredCash,
                 'sales_total' => $summary['sales_total'],
                 'cash_sales_total' => $summary['cash_sales_total'],
                 'refund_total' => $summary['refund_total'],
                 'cash_in' => $summary['cash_in'],
                 'cash_out' => $summary['cash_out'],
-                'expected_cash' => $summary['expected_cash'],
-                'cash_difference' => round($closingCash - $summary['expected_cash'], 2),
+                'expected_cash' => $expectedCash,
+                'cash_difference' => $cashVariance,
                 'closing_note' => $v['closing_note'] ?? null,
-                'submitted_at' => now(),
+                'submitted_at' => $now,
+                'blind_close_submitted_at' => $now,
+                'finance_review_status' => 'pending',
+                'finance_variance' => $cashVariance,
+                'locked_at' => $now,
                 'status' => 'closed',
             ]);
 
+            DB::table('aleefshop_audit_events')->insert([
+                'event_key' => 'pos.cashier.blind_close_submitted',
+                'subject_type' => 'pos_register_session',
+                'subject_id' => $session->id,
+                'actor_id' => $actorId,
+                'actor_type' => $actorType,
+                'store_id' => $storeId,
+                'branch_id' => $session->branch_id,
+                'cash_counter_id' => $session->cash_counter_id,
+                'ip_address' => request()->ip(),
+                'request_id' => request()->header('X-Request-ID') ?: (string) \Illuminate\Support\Str::uuid(),
+                'before_data' => json_encode(['status' => 'open'], JSON_THROW_ON_ERROR),
+                'after_data' => json_encode([
+                    'status' => 'closed',
+                    'reconciliation_id' => $reconciliationId,
+                    'declared_cash' => $declaredCash,
+                    'declared_tenders' => $declaredTenders,
+                    'finance_review_status' => 'pending',
+                ], JSON_THROW_ON_ERROR),
+                'reason' => $v['closing_note'] ?? null,
+                'occurred_at' => $now,
+            ]);
+
+            // Do not return any system totals or a computed variance to the cashier.
             return response()->json([
                 'ok' => true,
-                'message' => 'Register submitted and closed. Open a new register session before the next sale.',
-                'summary' => array_merge($summary, [
-                    'closing_cash' => $closingCash,
-                    'cash_difference' => round($closingCash - $summary['expected_cash'], 2),
-                ]),
+                'message' => 'Cash count submitted. Your POS session is locked and is awaiting an independent Finance review.',
+                'session_id' => $session->id,
+                'reconciliation_id' => $reconciliationId,
+                'finance_status' => 'pending',
                 'report_url' => route('store-panel.pos-register-flow.report', $session->id),
                 'print_url' => route('store-panel.pos-register-flow.report.print', $session->id),
-            ]);
+            ], 202);
         });
+    }
+
+    private function registerTenderSummary(PosRegisterSession $session, int $storeId): array
+    {
+        $tenders = [];
+
+        $salesTenders = DB::table('sale_payments as sp')
+            ->join('sales as s', 's.id', '=', 'sp.sale_id')
+            ->leftJoin('payment_methods as pm', 'pm.id', '=', 'sp.payment_method_id')
+            ->where('s.store_id', $storeId)
+            ->where('s.pos_register_session_id', $session->id)
+            ->where('s.status', '!=', 'cancelled')
+            ->selectRaw("LOWER(COALESCE(NULLIF(pm.code, ''), NULLIF(pm.name, ''), 'other')) AS tender_code, SUM(sp.amount) AS amount")
+            ->groupBy('pm.code', 'pm.name')
+            ->get();
+
+        foreach ($salesTenders as $row) {
+            $code = (string) $row->tender_code;
+            $tenders[$code] = round(($tenders[$code] ?? 0) + (float) $row->amount, 2);
+        }
+
+        if (Schema::hasTable('store_account_transactions')
+            && Schema::hasColumn('store_account_transactions', 'pos_register_session_id')) {
+            $restaurantTenders = DB::table('store_account_transactions as sat')
+                ->leftJoin('accounts as a', 'a.id', '=', 'sat.account_id')
+                ->leftJoin('payment_methods as pm', 'pm.id', '=', 'a.payment_method_id')
+                ->where('sat.store_id', $storeId)
+                ->where('sat.pos_register_session_id', $session->id)
+                ->where('sat.reference_table', 'restaurant_orders')
+                ->where('sat.dc', 'credit')
+                ->selectRaw("LOWER(COALESCE(NULLIF(pm.code, ''), NULLIF(pm.name, ''), a.type, 'other')) AS tender_code, SUM(sat.amount) AS amount")
+                ->groupBy('pm.code', 'pm.name', 'a.type')
+                ->get();
+
+            foreach ($restaurantTenders as $row) {
+                $code = (string) $row->tender_code;
+                $tenders[$code] = round(($tenders[$code] ?? 0) + (float) $row->amount, 2);
+            }
+        }
+
+        ksort($tenders);
+
+        return $tenders;
     }
 
     private function registerSummary(PosRegisterSession $session, int $storeId): array
@@ -342,7 +642,8 @@ class POSController extends Controller
             ->where('pos_register_session_id', $session->id)->where('type', 'in')->sum('amount');
         $cashOut = (float) RegisterCashTransaction::query()
             ->where('pos_register_session_id', $session->id)->where('type', 'out')->sum('amount');
-        $expectedCash = (float) $session->opening_cash + $cashSalesTotal + $cashIn - $cashOut - $refundTotal;
+        // Cash refunds are already represented in cash_out by SaleReturnService. Non-cash refunds do not move the drawer.
+        $expectedCash = (float) $session->opening_cash + $cashSalesTotal + $cashIn - $cashOut;
 
         return [
             'opening_cash' => round((float) $session->opening_cash, 2),
@@ -1214,6 +1515,8 @@ class POSController extends Controller
                 ->where('status', 'open')
                 ->lockForUpdate()
                 ->firstOrFail();
+            $warehouseId = (int) $session->warehouse_id;
+            abort_if($warehouseId <= 0, 422, 'The active POS session is not bound to an inventory warehouse. Reopen the register after location setup.');
 
             $onlineOrder = null;
             if (! empty($v['online_order_id'])) {
@@ -1267,9 +1570,44 @@ class POSController extends Controller
             $sub = round($sub, 2);
 
             $discount = (float) ($v['discount'] ?? 0);
-            $vat      = (float) ($v['vat'] ?? 0);
             $shippingCharge = (float) ($v['shipping_charge'] ?? 0);
-            $total    = round(max(0, $sub + $addOnTotal - $discount + $vat + $shippingCharge), 2);
+
+            if ($onlineOrder) {
+                // A placed storefront order already has an authoritative
+                // server-calculated tax/discount/shipping breakdown. Preserve
+                // that final amount during POS conversion; never tax it again
+                // or let the cashier/browser change its VAT.
+                $discount = round(
+                    (float) ($onlineOrder->coupon_discount_amount ?? 0)
+                    + (float) ($onlineOrder->store_discount_amount ?? 0)
+                    + (float) ($onlineOrder->flash_admin_discount_amount ?? 0)
+                    + (float) ($onlineOrder->flash_store_discount_amount ?? 0),
+                    2
+                );
+                $vat = round((float) ($onlineOrder->total_tax_amount ?? 0), 2);
+                $vatType = ($onlineOrder->tax_status ?? 'excluded') === 'included' ? 'included' : 'excluded';
+                $vatPercent = max(0, (float) ($onlineOrder->tax_percentage ?? 0));
+                $vatRevisionId = $onlineOrder->country_tax_revision_id ?? null;
+                $vatPolicyVersion = $onlineOrder->country_tax_policy_version ?? null;
+                $shippingCharge = round((float) ($onlineOrder->shipping_charge ?? $onlineOrder->delivery_charge ?? 0), 2);
+                $total = round((float) $onlineOrder->order_amount, 2);
+            } else {
+                // Client-submitted VAT is deliberately ignored. Country/Store
+                // VAT is resolved inside the transaction and determines the
+                // final amount due.
+                $vatCalculation = $this->calculateStoreVat($storeId, $sub + $addOnTotal, $discount);
+                $vat = (float) $vatCalculation['vat_amount'];
+                $vatType = $vatCalculation['vat_price_mode'] === 'inclusive' ? 'included' : 'excluded';
+                $vatPercent = (float) $vatCalculation['vat_rate'];
+                $vatRevisionId = $vatCalculation['country_tax_revision_id'] ?? null;
+                $vatPolicyVersion = $vatCalculation['country_tax_policy_version'] ?? null;
+                $total = round(max(
+                    0,
+                    (float) $vatCalculation['taxable_base']
+                        + (float) $vatCalculation['vat_addition']
+                        + $shippingCharge
+                ), 2);
+            }
             $eligibleMerchandise = max(0, $sub + $addOnTotal);
             $earnedPointFactor = $eligibleMerchandise > 0
                 ? max(0, ($eligibleMerchandise - min($discount, $eligibleMerchandise)) / $eligibleMerchandise)
@@ -1331,8 +1669,8 @@ class POSController extends Controller
                 $paymentType = $due > 0.0001 ? 'mixed' : (($prepaidOnline > 0 && $cashPaid <= 0) ? 'mixed' : 'cash');
             }
 
-            $affectsStock = (int) ($v['affects_stock'] ?? 1);
-            $allowOOS     = storeConfigHelper::allowNegativeStockSale() ? 1 : 0;
+            $affectsStock = $onlineOrder ? 0 : 1;
+            $negativeStockPolicy = app(PosNegativeStockPolicyService::class);
 
             $sale = Sale::create($this->onlyExistingColumns('sales', [
                 'invoice_no'              => $invoiceNo,
@@ -1355,12 +1693,19 @@ class POSController extends Controller
 
                 'pos_register_id'         => $session->pos_register_id ?? null,
                 'pos_register_session_id' => $session->id,
+                'branch_id' => $session->branch_id,
+                'cash_counter_id' => $session->cash_counter_id,
+                'warehouse_id' => $warehouseId,
                 'user_id'                 => \App\StorePanel\Helpers\storeConfigHelper::actorId(),
 
                 'subtotal'                => $sub,
                 'add_on_total'            => $addOnTotal,
                 'discount'                => $discount,
                 'vat'                     => $vat,
+                'vat_type'                => $vatType,
+                'vat_percent'             => $vatPercent,
+                'country_tax_revision_id' => $vatRevisionId,
+                'country_tax_policy_version' => $vatPolicyVersion,
                 'shipping_charge'         => $shippingCharge,
                 'total'                   => $total,
 
@@ -1416,20 +1761,19 @@ class POSController extends Controller
                     ? (float) ($variant->buy_price ?? 0)
                     : (float) ($product->buy_price ?? 0);
 
-                $curStock = $this->currentStock($product->id, $variant?->id, $variant ? (float) ($variant->stock ?? 0) : (float) ($product->stock ?? 0));
+                $tracksStock = ! Schema::hasColumn('items', 'track_stock') || (bool) $product->track_stock;
+                $lineAffectsStock = $affectsStock && $tracksStock;
+                $allowOOS = $lineAffectsStock && $negativeStockPolicy->allows($storeId, $session, $product);
+                $curStock = $lineAffectsStock
+                    ? $this->currentStock($product->id, $variant?->id, $variant ? (float) ($variant->stock ?? 0) : (float) ($product->stock ?? 0), $warehouseId)
+                    : 0.0;
 
-                if ($affectsStock) {
-                    if (!$allowOOS && $curStock <= 0) {
-                        throw new \Exception("Stock not available for: {$product->name}");
-                    }
-
-                    if (!$allowOOS && $curStock < ($qty - 0.0000001)) {
-                        throw new \Exception("Stock not enough for: {$product->name}");
-                    }
+                if ($lineAffectsStock && ! $allowOOS && $curStock < ($qty - 0.0000001)) {
+                    throw new \Exception("Insufficient stock in this POS warehouse for: {$product->name}");
                 }
 
                 $stockBefore = $curStock;
-                $stockAfter  = $affectsStock ? ($stockBefore - $qty) : $stockBefore;
+                $stockAfter  = $lineAffectsStock ? ($stockBefore - $qty) : $stockBefore;
                 $pointPerUnit = isset($it['bundle_earned_point']) && $qty > 0
                     ? round((float) $it['bundle_earned_point'] / $qty, 3)
                     : (isset($it['point_per_unit'])
@@ -1454,6 +1798,7 @@ class POSController extends Controller
                 $item->forceFill($this->onlyExistingColumns('sale_items', [
                     'sale_id'         => $sale->id,
                     'product_id'      => $product->id,
+                    'warehouse_id'   => $warehouseId,
                     'product_bundle_id' => $it['bundle_id'] ?? null,
                     'bundle_group_uuid' => $it['bundle_group_uuid'] ?? null,
                     'is_bundle_component' => !empty($it['bundle_id']) ? 1 : 0,
@@ -1497,9 +1842,9 @@ class POSController extends Controller
                     'earned_point'  => $linePoint,
                 ]);
 
-                if ($affectsStock) {
+                if ($lineAffectsStock) {
                     InventoryService::move([
-                        'warehouse_id' => InventoryService::defaultWarehouseId($storeId),
+                        'warehouse_id' => $warehouseId,
                         'store_id' => $storeId,
                         'product_id' => $product->id,
                         'product_variant_id' => $variant?->id,
@@ -1511,8 +1856,8 @@ class POSController extends Controller
                         'date' => now()->toDateString(),
                         'source' => 'sale',
                         'source_id' => $sale->id,
-                        'reference_type' => Sale::class,
-                        'reference_id' => $sale->id,
+                        'reference_type' => SaleItem::class,
+                        'reference_id' => $item->id,
                         'user_id' => storeConfigHelper::actorId(),
                         'note' => $invoiceNo . ($allowOOS ? ' [allow-negative]' : ''),
                     ]);
@@ -1678,6 +2023,8 @@ class POSController extends Controller
                 ->where('status', 'open')
                 ->lockForUpdate()
                 ->firstOrFail();
+            $warehouseId = (int) $session->warehouse_id;
+            abort_if($warehouseId <= 0, 422, 'The active POS session is not bound to an inventory warehouse. Reopen the register after location setup.');
 
             $sale->load(['items', 'payments']);
 
@@ -1715,9 +2062,23 @@ class POSController extends Controller
             $sub = round($sub, 2);
 
             $discount = (float) ($v['discount'] ?? 0);
-            $vat      = (float) ($v['vat'] ?? 0);
             $shippingCharge = (float) ($v['shipping_charge'] ?? 0);
-            $total    = round(max(0, $sub + $addOnTotal - $discount + $vat + $shippingCharge), 2);
+
+            // Client-submitted VAT is deliberately ignored. Country/Store VAT
+            // configuration is resolved again inside the transaction and
+            // determines both the VAT amount and the amount payable.
+            $vatCalculation = $this->calculateStoreVat($storeId, $sub + $addOnTotal, $discount);
+            $vat = (float) $vatCalculation['vat_amount'];
+            $vatType = $vatCalculation['vat_price_mode'] === 'inclusive' ? 'included' : 'excluded';
+            $vatPercent = (float) $vatCalculation['vat_rate'];
+            $vatRevisionId = $vatCalculation['country_tax_revision_id'] ?? null;
+            $vatPolicyVersion = $vatCalculation['country_tax_policy_version'] ?? null;
+            $total = round(max(
+                0,
+                (float) $vatCalculation['taxable_base']
+                    + (float) $vatCalculation['vat_addition']
+                    + $shippingCharge
+            ), 2);
             $eligibleMerchandise = max(0, $sub + $addOnTotal);
             $earnedPointFactor = $eligibleMerchandise > 0
                 ? max(0, ($eligibleMerchandise - min($discount, $eligibleMerchandise)) / $eligibleMerchandise)
@@ -1780,8 +2141,8 @@ class POSController extends Controller
                 $paymentType = $due > 0.0001 ? 'mixed' : 'cash';
             }
 
-            $affectsStock = (int) ($v['affects_stock'] ?? 1);
-            $allowOOS     = storeConfigHelper::allowNegativeStockSale() ? 1 : 0;
+            $affectsStock = 1;
+            $negativeStockPolicy = app(PosNegativeStockPolicyService::class);
 
             InventoryService::reverseSource('sale', (int) $sale->id, $storeId);
 
@@ -1824,11 +2185,18 @@ class POSController extends Controller
                 'delivery_assigned_at'    => ($v['order_type'] !== 'takeaway' && !empty($v['delivery_man_id'])) ? ($sale->delivery_assigned_at ?: now()) : null,
                 'pos_register_id'         => $session->pos_register_id ?? null,
                 'pos_register_session_id' => $session->id,
+                'branch_id' => $session->branch_id,
+                'cash_counter_id' => $session->cash_counter_id,
+                'warehouse_id' => $warehouseId,
                 'user_id'                 => \App\StorePanel\Helpers\storeConfigHelper::actorId(),
                 'subtotal'                => $sub,
                 'add_on_total'            => $addOnTotal,
                 'discount'                => $discount,
                 'vat'                     => $vat,
+                'vat_type'                => $vatType,
+                'vat_percent'             => $vatPercent,
+                'country_tax_revision_id' => $vatRevisionId,
+                'country_tax_policy_version' => $vatPolicyVersion,
                 'shipping_charge'         => $shippingCharge,
                 'total'                   => $total,
                 'paid_amount'             => $finalPaid,
@@ -1877,20 +2245,19 @@ class POSController extends Controller
                     ? (float) ($variant->buy_price ?? 0)
                     : (float) ($product->buy_price ?? 0);
 
-                $curStock = $this->currentStock($product->id, $variant?->id, $variant ? (float) ($variant->stock ?? 0) : (float) ($product->stock ?? 0));
+                $tracksStock = ! Schema::hasColumn('items', 'track_stock') || (bool) $product->track_stock;
+                $lineAffectsStock = $affectsStock && $tracksStock;
+                $allowOOS = $lineAffectsStock && $negativeStockPolicy->allows($storeId, $session, $product);
+                $curStock = $lineAffectsStock
+                    ? $this->currentStock($product->id, $variant?->id, $variant ? (float) ($variant->stock ?? 0) : (float) ($product->stock ?? 0), $warehouseId)
+                    : 0.0;
 
-                if ($affectsStock) {
-                    if (!$allowOOS && $curStock <= 0) {
-                        throw new \Exception("Stock not available for: {$product->name}");
-                    }
-
-                    if (!$allowOOS && $curStock < ($qty - 0.0000001)) {
-                        throw new \Exception("Stock not enough for: {$product->name}");
-                    }
+                if ($lineAffectsStock && ! $allowOOS && $curStock < ($qty - 0.0000001)) {
+                    throw new \Exception("Insufficient stock in this POS warehouse for: {$product->name}");
                 }
 
                 $stockBefore = $curStock;
-                $stockAfter  = $affectsStock ? ($stockBefore - $qty) : $stockBefore;
+                $stockAfter  = $lineAffectsStock ? ($stockBefore - $qty) : $stockBefore;
                 $pointPerUnit = isset($it['bundle_earned_point']) && $qty > 0
                     ? round((float) $it['bundle_earned_point'] / $qty, 3)
                     : (isset($it['point_per_unit'])
@@ -1915,6 +2282,7 @@ class POSController extends Controller
                 $item->forceFill($this->onlyExistingColumns('sale_items', [
                     'sale_id'         => $sale->id,
                     'product_id'      => $product->id,
+                    'warehouse_id'   => $warehouseId,
                     'product_bundle_id' => $it['bundle_id'] ?? null,
                     'bundle_group_uuid' => $it['bundle_group_uuid'] ?? null,
                     'is_bundle_component' => !empty($it['bundle_id']) ? 1 : 0,
@@ -1958,9 +2326,9 @@ class POSController extends Controller
                     'earned_point'  => $linePoint,
                 ]);
 
-                if ($affectsStock) {
+                if ($lineAffectsStock) {
                     InventoryService::move([
-                        'warehouse_id' => InventoryService::defaultWarehouseId($storeId),
+                        'warehouse_id' => $warehouseId,
                         'store_id' => $storeId,
                         'product_id' => $product->id,
                         'product_variant_id' => $variant?->id,
@@ -1972,8 +2340,8 @@ class POSController extends Controller
                         'date' => now()->toDateString(),
                         'source' => 'sale',
                         'source_id' => $sale->id,
-                        'reference_type' => Sale::class,
-                        'reference_id' => $sale->id,
+                        'reference_type' => SaleItem::class,
+                        'reference_id' => $item->id,
                         'user_id' => storeConfigHelper::actorId(),
                         'note' => $sale->invoice_no . ' (updated)' . ($allowOOS ? ' [allow-negative]' : ''),
                     ]);
@@ -2120,6 +2488,26 @@ class POSController extends Controller
                 'message' => 'Sale voided successfully.'
             ]);
         });
+    }
+
+
+    /**
+     * Server-authoritative Store/Country VAT calculation for POS create/edit.
+     * The browser may display a preview, but its submitted VAT amount is never
+     * used to post a sale or calculate its payable total.
+     */
+    private function calculateStoreVat(int $storeId, float $grossBase, float $discount): array
+    {
+        $storeConfig = StoreConfig::query()
+            ->where('store_id', $storeId)
+            ->first();
+
+        return app(CountryTaxPolicyResolver::class)->calculateForStore(
+            $storeId,
+            $grossBase,
+            $discount,
+            $storeConfig
+        );
     }
 
     private function pointConfig(): array
@@ -2328,8 +2716,12 @@ class POSController extends Controller
         return $expanded;
     }
 
-    private function currentStock(int $productId, ?int $variantId, float $openingStock): float
+    private function currentStock(int $productId, ?int $variantId, float $openingStock, ?int $warehouseId = null): float
     {
+        if ($warehouseId) {
+            return InventoryService::availableQty($warehouseId, $productId, $variantId);
+        }
+
         if ($variantId) {
             return (float) (ProductVariant::query()->whereKey($variantId)->value('stock') ?? 0);
         }

@@ -1135,9 +1135,9 @@
                                     class="form-control mono text-end" type="number" min="0" step="0.01"
                                     value="0" style="width:120px"></div>
                             <div class="row-line" id="addOnSummaryRow" style="display:none"><span class="label">Add-ons</span><span class="value mono" id="addOnTotal">0.00</span></div>
-                            <div class="row-line"><span class="label">VAT <small>({{ number_format((float) ($storeSettings?->tax ?? 0), 2) }}%)</small></span><input id="vat"
+                            <div class="row-line"><span class="label">VAT <small>(<span id="vatRateLabel">{{ number_format((float) ($vatProfile['vat_rate'] ?? 0), 3) }}% · {{ ucfirst($vatProfile['vat_price_mode'] ?? 'exclusive') }}</span>)</small></span><input id="vat"
                                     class="form-control mono text-end" type="number" min="0" step="0.01"
-                                    value="0" style="width:120px"></div>
+                                    value="0" style="width:120px" readonly aria-readonly="true" title="VAT is calculated from the published Country and Store VAT policy"></div>
                             <div class="row-line"><span class="label">Delivery / Shipping Charge</span><span class="value mono" id="shippingCharge">0.00</span></div>
                             <div class="row-line"><span class="label">Earn Point</span><span class="value mono"
                                     id="pointEarned">0.000</span></div>
@@ -1320,8 +1320,11 @@
                     </button>
                 </div>
                 <div class="modal-body">
-                    <label class="mini-label">Closing Cash</label>
-                    <input id="closingCash" class="form-control mono text-end mb-3" type="number" min="0" step="0.01" value="0">
+                    <label class="mini-label">Counted Closing Cash</label>
+                    <input id="closingCash" class="form-control mono text-end mb-3" type="number" min="0" step="0.01" value="0" required>
+                    <label class="mini-label">Optional Tender Totals (JSON)</label>
+                    <input id="declaredTenders" class="form-control mono mb-3" type="text" placeholder='{"cash":0,"card":0}'>
+                    <div class="form-text mb-3">Enter only the amounts counted by the cashier. System expected totals and variance are hidden until independent Finance review.</div>
                     <label class="mini-label">Closing Note</label>
                     <textarea id="closingNote" class="form-control" rows="3" placeholder="Optional shift note"></textarea>
                     <div id="registerSubmitSummary" class="alert border border-success-subtle bg-success-subtle mt-3 mb-0 small">Loading current collection…</div>
@@ -1392,9 +1395,13 @@
             exchange_rate: 100,
             minimum_point: 0
         }, @json($pointConfig ?? []));
-        const STORE_TAX_PERCENT = Number(@json((float) ($storeSettings?->tax ?? 0)) || 0);
+        const STORE_VAT_PROFILE = Object.assign({
+            vat_enabled: false,
+            vat_rate: 0,
+            vat_price_mode: 'exclusive',
+            vat_rounding: 2
+        }, @json($vatProfile ?? []));
         const STORE_MINIMUM_ORDER = Number(@json((float) ($storeSettings?->minimum_order ?? 0)) || 0);
-        let vatTouched = false;
 
         const CSRF = document.querySelector('meta[name="csrf-token"]').content;
         const $ = id => document.getElementById(id);
@@ -1408,6 +1415,8 @@
         let activeOnlineOrderId = Number(@json($initialOnlineOrderId ?? 0)) || null;
         let activeOnlineOrderPrepaidAmount = 0;
         let activeOnlineOrderShippingCharge = 0;
+        let activeOnlineOrderVatAmount = null;
+        let activeOnlineOrderTaxStatus = 'excluded';
         let paymentModal = null;
         let addonSelectionModal = null;
         let pendingAddonProduct = null;
@@ -2052,17 +2061,37 @@
                 ? Math.max(0, (eligibleMerchandise - Math.min(discount, eligibleMerchandise)) / eligibleMerchandise)
                 : 0;
             const earned = Number(cart.reduce((sum, it) => sum + Number((Number(it.point || 0) * Number(it.qty || 0) * earnedFactor).toFixed(3)), 0).toFixed(3));
-            if (!vatTouched && STORE_TAX_PERCENT > 0) {
-                $('vat').value = money(Math.max(0, sub + addOnTotal - discount) * STORE_TAX_PERCENT / 100);
-            }
-            const vat = Math.max(0, Number($('vat').value || 0));
+            const taxableBase = Math.max(0, sub + addOnTotal - discount);
+            const vatRate = STORE_VAT_PROFILE.vat_enabled
+                ? Math.max(0, Number(STORE_VAT_PROFILE.vat_rate || 0))
+                : 0;
+            const rawVat = STORE_VAT_PROFILE.vat_price_mode === 'inclusive'
+                ? (taxableBase * vatRate / (100 + vatRate))
+                : (taxableBase * vatRate / 100);
+            const precision = Math.min(4, Math.max(0, Number(STORE_VAT_PROFILE.vat_rounding ?? 2)));
+            const multiplier = Math.pow(10, precision);
+            const policyVat = vatRate > 0
+                ? Math.round((rawVat + Number.EPSILON) * multiplier) / multiplier
+                : 0;
+            const vat = activeOnlineOrderVatAmount !== null
+                ? Math.max(0, Number(activeOnlineOrderVatAmount))
+                : policyVat;
+            const vatPriceMode = activeOnlineOrderVatAmount !== null
+                ? activeOnlineOrderTaxStatus
+                : STORE_VAT_PROFILE.vat_price_mode;
+            const vatAddition = vatPriceMode === 'exclusive' ? vat : 0;
+
+            // Display the historical source VAT for online orders; otherwise
+            // show a policy preview. POSController recalculates new sales.
+            $('vat').value = money(vat);
             return {
                 sub,
                 addOnTotal,
                 count,
                 earned,
                 discount,
-                vat
+                vat,
+                vatAddition
             };
         }
 
@@ -2072,7 +2101,7 @@
 
         function applyMaximumPointRedemption(showMessage = false) {
             const base = rawTotals();
-            const gross = Math.max(0, base.sub + base.addOnTotal - base.discount + base.vat + activeOnlineOrderShippingCharge);
+            const gross = Math.max(0, base.sub + base.addOnTotal - base.discount + base.vatAddition + activeOnlineOrderShippingCharge);
             const maxPoint = Math.min(availablePoint(), maxPointsForAmount(gross));
 
             if (!(POINT_CONFIG.redeem_enabled ?? POINT_CONFIG.enabled)) {
@@ -2097,7 +2126,7 @@
 
         function sanitizePointByAmount(source = 'point') {
             const base = rawTotals();
-            const gross = Math.max(0, base.sub + base.addOnTotal - base.discount + base.vat + activeOnlineOrderShippingCharge);
+            const gross = Math.max(0, base.sub + base.addOnTotal - base.discount + base.vatAddition + activeOnlineOrderShippingCharge);
             let points = Number($('redeemPoint').value || 0);
             let amount = Number($('redeemAmount').value || 0);
             const maxPoint = Math.min(availablePoint(), maxPointsForAmount(gross));
@@ -2130,7 +2159,7 @@
         function recalc() {
             const t = rawTotals();
             const point = sanitizePointByAmount();
-            const grand = Math.max(0, t.sub + t.addOnTotal - t.discount + t.vat + activeOnlineOrderShippingCharge - point.amount);
+            const grand = Math.max(0, t.sub + t.addOnTotal - t.discount + t.vatAddition + activeOnlineOrderShippingCharge - point.amount);
             const prepaidPaid = Math.max(0, Number(activeOnlineOrderPrepaidAmount || 0));
             const maxTendered = Math.max(0, grand - prepaidPaid);
             // Keep the full tendered amount for change calculation. The server
@@ -2197,7 +2226,7 @@
             const hasCustomer = !!selectedCustomer;
             const minimumPoint = Math.max(0, Number(POINT_CONFIG.minimum_point || 0));
             const base = rawTotals();
-            const gross = Math.max(0, base.sub - base.discount + base.vat + activeOnlineOrderShippingCharge);
+            const gross = Math.max(0, base.sub - base.discount + base.vatAddition + activeOnlineOrderShippingCharge);
             const maxPossible = Math.min(availablePoint(), maxPointsForAmount(gross));
             const hasPoints = hasCustomer
                 && maxPossible + 0.0001 >= Math.max(minimumPoint, 0.001)
@@ -2290,6 +2319,18 @@
         async function submitRegister() {
             if (!openSession) return toast('No open register session.', 'err');
             const closingCash = Number($('closingCash').value || 0);
+            let declaredTenders = {};
+            const tenderText = $('declaredTenders')?.value.trim() || '';
+            if (tenderText) {
+                try {
+                    declaredTenders = JSON.parse(tenderText);
+                    if (!declaredTenders || Array.isArray(declaredTenders) || typeof declaredTenders !== 'object') {
+                        throw new Error('Tender totals must be a JSON object with tender codes and amounts.');
+                    }
+                } catch (error) {
+                    return toast(error.message || 'Tender totals JSON is invalid.', 'err');
+                }
+            }
             const reportTab = window.open('', '_blank');
             $('btnConfirmSubmitRegister').disabled = true;
             try {
@@ -2298,12 +2339,13 @@
                     body: JSON.stringify({
                         session_id: openSession.id,
                         closing_cash: closingCash,
+                        declared_tenders: declaredTenders,
                         closing_note: $('closingNote').value.trim() || null
                     })
                 });
                 openSession = null;
                 refreshRegisterUi();
-                toast(data.message || 'Register submitted.');
+                toast(data.message || 'Cash count submitted for Finance review.');
                 if (reportTab) reportTab.location.href = data.report_url;
                 else window.open(data.report_url, '_blank');
                 window.location.assign("{{ route('store-panel.pos-register-flow.start') }}");
@@ -2318,12 +2360,12 @@
         async function loadRegisterClosePreview() {
             const box = $('registerSubmitSummary');
             box.className = 'alert border border-success-subtle bg-success-subtle mt-3 mb-0 small';
-            box.textContent = 'Loading current collection…';
+            box.textContent = 'Loading safe session summary…';
             try {
                 const data = await api(POS_ROUTES.registerPreview, {method: 'GET'});
                 const x = data.summary || {};
-                box.innerHTML = `<div class="row g-2"><div class="col-6 text-secondary">Transactions</div><div class="col-6 text-end fw-bold">${x.transaction_count || 0}</div><div class="col-6 text-secondary">Total Sales</div><div class="col-6 text-end fw-bold">${money(x.sales_total)}</div><div class="col-6 fs-6 fw-bold text-success">Total Collection</div><div class="col-6 fs-6 text-end fw-bold text-success">${money(x.collection_total)}</div><div class="col-6 text-secondary">Cash Collection</div><div class="col-6 text-end fw-bold">${money(x.cash_sales_total)}</div><div class="col-6 text-secondary">Opening Cash</div><div class="col-6 text-end fw-bold">${money(x.opening_cash)}</div><div class="col-6 text-secondary">Expected Drawer Cash</div><div class="col-6 text-end fw-bold">${money(x.expected_cash)}</div></div>`;
-                $('closingCash').value = money(x.expected_cash);
+                box.innerHTML = `<div class="row g-2"><div class="col-6 text-secondary">Transactions</div><div class="col-6 text-end fw-bold">${x.transaction_count || 0}</div><div class="col-6 text-secondary">Total Sales</div><div class="col-6 text-end fw-bold">${money(x.sales_total)}</div><div class="col-12 mt-2 text-warning-emphasis">Count the drawer independently. Expected cash, tender totals and variance are not shown to the cashier.</div></div>`;
+                $('closingCash').value = '';
             } catch (error) {
                 box.className = 'alert alert-danger mt-3 mb-0 small';
                 box.textContent = error.message;
@@ -2402,8 +2444,12 @@
                 if ($('deliveryCharge')) $('deliveryCharge').value = activeOnlineOrderShippingCharge.toFixed(2);
                 if ($('deliveryAddress')) $('deliveryAddress').value = o.delivery_address || '';
                 $('discount').value = Number(o.discount || 0).toFixed(2);
-                vatTouched = true;
-                $('vat').value = Number(o.vat || 0).toFixed(2);
+                activeOnlineOrderVatAmount = Number(o.total_tax_amount ?? o.vat ?? 0);
+                activeOnlineOrderTaxStatus = (o.tax_status === 'included' || o.vat_type === 'included') ? 'included' : 'excluded';
+                $('vat').value = Number(activeOnlineOrderVatAmount || 0).toFixed(2);
+                if ($('vatRateLabel')) {
+                    $('vatRateLabel').textContent = Number(o.tax_percentage ?? o.vat_percent ?? 0).toFixed(3) + '% · ' + activeOnlineOrderTaxStatus;
+                }
                 $('saleNote').value = o.note || ('Online order #' + o.id);
                 $('affectsStock').checked = false;
                 $('affectsStock').disabled = true;
@@ -2535,13 +2581,17 @@
             cart = [];
             clearCustomer();
             $('discount').value = 0;
-            vatTouched = false;
             $('vat').value = 0;
             $('saleNote').value = '';
             activeOnlineOrderId = null;
             activeOnlineOrderPrepaidAmount = 0;
             activeOnlineOrderShippingCharge = 0;
+            activeOnlineOrderVatAmount = null;
+            activeOnlineOrderTaxStatus = 'excluded';
             $('activeOnlineOrderBox').textContent = 'No online order loaded.';
+            if ($('vatRateLabel')) {
+                $('vatRateLabel').textContent = Number(STORE_VAT_PROFILE.vat_rate || 0).toFixed(3) + '% · ' + String(STORE_VAT_PROFILE.vat_price_mode || 'exclusive');
+            }
             resetDeliveryForm();
             $('affectsStock').disabled = false;
             $('affectsStock').checked = true;
@@ -2626,8 +2676,7 @@
                 $(id).addEventListener('input', recalc);
                 $(id).addEventListener('change', recalc);
             });
-            $('vat').addEventListener('input', () => { vatTouched = true; recalc(); });
-            $('vat').addEventListener('change', () => { vatTouched = true; recalc(); });
+            // VAT is preview-only; final amounts are calculated server-side.
 
             $('productSearch').addEventListener('keydown', e => {
                 if (!productResults.length) return;

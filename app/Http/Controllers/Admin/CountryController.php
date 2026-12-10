@@ -34,7 +34,7 @@ class CountryController extends Controller
             'country_code' => 'required|string|exists:countries,iso2'
         ]);
 
-        $country = Country::where('iso2', $request->country_code)->first();
+        $country = Country::where('iso2', $request->country_code)->where('is_active', true)->first();
         
         if (!$country) {
             return response()->json(['success' => false, 'message' => 'Country not found']);
@@ -74,21 +74,33 @@ class CountryController extends Controller
     public function getCountryData(Request $request)
     {
         $countryCode = $request->get('country_code', Session::get('selected_country', 'AE'));
-        $country = Country::where('iso2', $countryCode)->first();
+        $country = Country::where('iso2', $countryCode)->where('is_active', true)->first();
         
         if (!$country) {
-            $country = Country::where('is_default', true)->first();
+            $country = Country::where('is_default', true)->where('is_active', true)->first();
         }
 
-        // Get currency information
+        abort_unless($country, 404, 'No active default Country is configured.');
+
+        // Get currency information after validating the active Country fallback.
         $currency = Currency::where('currency_code', $country->currency_code)->first();
 
-        // Get stores/shops for this country (you can modify this query based on your store structure)
-        $stores = Store::where('country_code', $countryCode)
-                      ->orWhere('currency_code', $country->currency_code)
-                      ->active()
-                      ->take(10)
-                      ->get();
+        $countryZoneIds = \Illuminate\Support\Facades\DB::table('zones')
+            ->where('country', $country->id)
+            ->pluck('id');
+
+        $stores = Store::query()
+            ->where(function ($query) use ($country, $countryZoneIds) {
+                $query->where('country_code', strtoupper($country->iso2));
+                if ($countryZoneIds->isNotEmpty()) {
+                    $query->orWhere(function ($legacy) use ($countryZoneIds) {
+                        $legacy->whereNull('country_code')->whereIn('zone_id', $countryZoneIds);
+                    });
+                }
+            })
+            ->active()
+            ->limit(10)
+            ->get();
 
         return response()->json([
             'country' => $country,
@@ -110,7 +122,7 @@ class CountryController extends Controller
         $countryCode = $request->country_code;
         
         if ($countryCode !== 'all') {
-            $country = Country::where('iso2', $countryCode)->first();
+            $country = Country::where('iso2', $countryCode)->where('is_active', true)->first();
             if (!$country) {
                 return response()->json(['success' => false, 'message' => 'Country not found']);
             }
@@ -145,15 +157,15 @@ class CountryController extends Controller
             'all_session' => Session::all()
         ]);
         
-        $country = Country::where('iso2', $countryCode)->first();
+        $country = Country::where('iso2', $countryCode)->where('is_active', true)->first();
         
         if (!$country) {
             \Log::warning('Country not found for code: ' . $countryCode);
             // If selected country not found, get default
-            $country = Country::where('is_default', true)->first();
+            $country = Country::where('is_default', true)->where('is_active', true)->first();
             if (!$country) {
                 // Final fallback to UAE
-                $country = Country::where('iso2', 'AE')->first();
+                $country = Country::where('iso2', 'AE')->where('is_active', true)->first();
             }
         }
 

@@ -107,6 +107,28 @@ class InventoryService
                 throw new InvalidArgumentException('Selected warehouse is invalid or outside the current store.');
             }
 
+            // A POS line uses its SaleItem id as the reference. Locking the warehouse
+            // serializes competing retries; this check prevents a duplicate request
+            // from decrementing the same sale line twice.
+            if (! empty($data['source']) && ! empty($data['source_id'])
+                && ! empty($data['reference_type']) && ! empty($data['reference_id'])) {
+                $existingMovement = StockMovement::query()
+                    ->where('store_id', (int) ($data['store_id'] ?? $warehouse->store_id))
+                    ->where('warehouse_id', $warehouseId)
+                    ->where('product_id', $productId)
+                    ->where('source', (string) $data['source'])
+                    ->where('source_id', (int) $data['source_id'])
+                    ->where('reference_type', (string) $data['reference_type'])
+                    ->where('reference_id', (int) $data['reference_id'])
+                    ->where('movement_type', $movementType)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($existingMovement) {
+                    return $existingMovement;
+                }
+            }
+
             $stock = self::stockRow(
                 $warehouseId,
                 $productId,
@@ -124,9 +146,19 @@ class InventoryService
             $newAvg = $oldAvg;
 
             if ($signedQty > 0 && $cost !== null) {
-                $oldValue = $oldQty * $oldAvg;
-                $newValue = $qty * $cost;
-                $newAvg = $newQty > 0 ? (($oldValue + $newValue) / $newQty) : $cost;
+                // A negative on-hand quantity represents previously sold units
+                // awaiting receipt. Those units must not create negative inventory
+                // value in the moving-average calculation. Any positive balance
+                // remaining after this receipt comes from the current receipt lot.
+                if ($oldQty <= 0.0000001) {
+                    $newAvg = $cost;
+                } elseif ($newQty > 0) {
+                    $oldValue = $oldQty * $oldAvg;
+                    $newValue = $qty * $cost;
+                    $newAvg = ($oldValue + $newValue) / $newQty;
+                } else {
+                    $newAvg = $cost;
+                }
             }
 
             $stock->update([
@@ -137,7 +169,7 @@ class InventoryService
             ]);
 
             if (($data['sync_aggregate'] ?? true) !== false) {
-                self::syncAggregateStock($productId, $variantId, $signedQty, $allowNegative);
+                self::syncAggregateStock($productId, $variantId);
             }
 
             $movement = StockMovement::create([
@@ -221,9 +253,7 @@ class InventoryService
                 if (! $alreadyApplied) {
                     self::syncAggregateStock(
                         (int) $movement->product_id,
-                        $variantId ? (int) $variantId : null,
-                        -$signedQty,
-                        $allowNegative
+                        $variantId ? (int) $variantId : null
                     );
                 }
 
@@ -621,29 +651,32 @@ class InventoryService
      * Mirror the warehouse ledger into the legacy/core aggregate stock columns.
      * This keeps storefront order logic and StorePanel ERP stock on the same number.
      */
-    private static function syncAggregateStock(int $productId, ?int $variantId, float $delta, bool $allowNegative = false): void
+    /**
+     * Rebuild the legacy aggregate quantity from the warehouse ledger.
+     *
+     * Some supported MariaDB snapshots have AFTER INSERT/UPDATE/DELETE triggers
+     * that already project warehouse_stocks into items.stock. Applying a second
+     * signed delta here double-decrements the storefront aggregate. Recomputing
+     * from the ledger is idempotent and works both with and without those triggers.
+     */
+    private static function syncAggregateStock(int $productId, ?int $variantId): void
     {
-        if (abs($delta) < 0.0000001) {
-            return;
-        }
+        $warehouseRows = WarehouseStock::query()->where('product_id', $productId);
+        $productTotal = (float) (clone $warehouseRows)->sum('qty');
 
         $product = Product::withoutGlobalScopes()->whereKey($productId)->lockForUpdate()->first();
         if ($product) {
-            $next = (float) $product->stock + $delta;
-            if (! $allowNegative) {
-                $next = max(0, $next);
-            }
-            $product->forceFill(['stock' => $next])->save();
+            $product->forceFill(['stock' => $productTotal])->save();
         }
 
         if ($variantId) {
+            $variantTotal = (float) (clone $warehouseRows)
+                ->where('product_variant_id', $variantId)
+                ->sum('qty');
+
             $variant = ProductVariant::withoutGlobalScopes()->whereKey($variantId)->lockForUpdate()->first();
             if ($variant) {
-                $next = (float) $variant->stock + $delta;
-                if (! $allowNegative) {
-                    $next = max(0, $next);
-                }
-                $variant->forceFill(['stock' => $next])->save();
+                $variant->forceFill(['stock' => $variantTotal])->save();
             }
         }
     }

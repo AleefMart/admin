@@ -332,12 +332,51 @@ class AccountingJournalService
 
     public function syncPurchaseReturn(PurchaseReturn $return): ?StoreJournal
     {
-        if ($return->status !== 'returned') { $this->void('purchase_return', $return->id); return null; }
-        $total = max(0, (float) $return->total); if ($total <= 0) return null;
-        return $this->post(['journal_date' => $return->return_date ?? now(), 'source_type' => 'purchase_return', 'source_id' => $return->id, 'source_no' => $return->return_no, 'description' => 'Purchase return '.$return->return_no], [
-            ['account_id' => $this->account('AP-SUPPLIER')->id, 'debit' => $total, 'narration' => 'Supplier payable reduced', 'party_type' => 'supplier', 'party_id' => $return->supplier_id],
-            ['account_id' => $this->account('INVENTORY-RESALE')->id, 'credit' => $total, 'narration' => 'Inventory returned'],
-        ]);
+        if ($return->status !== 'returned') {
+            $this->void('purchase_return', $return->id);
+            return null;
+        }
+
+        $subtotal = max(0, (float) $return->subtotal);
+        $discount = min($subtotal, max(0, (float) ($return->discount ?? 0)));
+        $inventoryCredit = round(max(0, $subtotal - $discount), 2);
+        $inputVatReversal = min(
+            max(0, (float) ($return->vat ?? 0)),
+            max(0, (float) $return->total - $inventoryCredit)
+        );
+        $total = round($inventoryCredit + $inputVatReversal, 2);
+        if ($total <= 0) return null;
+
+        $lines = [
+            [
+                'account_id' => $this->account('AP-SUPPLIER')->id,
+                'debit' => $total,
+                'narration' => 'Supplier payable reduced',
+                'party_type' => 'supplier',
+                'party_id' => $return->supplier_id,
+            ],
+            [
+                'account_id' => $this->account('INVENTORY-RESALE')->id,
+                'credit' => $inventoryCredit,
+                'narration' => 'Inventory returned at net cost',
+            ],
+        ];
+
+        if ($inputVatReversal > 0) {
+            $lines[] = [
+                'account_id' => $this->account('TAX-INPUT')->id,
+                'credit' => $inputVatReversal,
+                'narration' => 'Reverse supplier input VAT on returned goods',
+            ];
+        }
+
+        return $this->post([
+            'journal_date' => $return->return_date ?? now(),
+            'source_type' => 'purchase_return',
+            'source_id' => $return->id,
+            'source_no' => $return->return_no,
+            'description' => 'Purchase return '.$return->return_no,
+        ], $lines);
     }
 
     public function syncExpense(Expense $expense): ?StoreJournal
@@ -408,6 +447,39 @@ class AccountingJournalService
         return $this->post(['journal_date' => $payment->payment_date ?? now(), 'journal_type' => 'receipt', 'source_type' => 'courier_payment', 'source_id' => $payment->id, 'source_no' => $payment->payment_no, 'description' => 'Courier payment '.$payment->payment_no], $lines);
     }
 
+
+    private function ecommerceRevenueCode(EcommerceOrder $order): string
+    {
+        $moduleType = strtolower((string) DB::table('stores as s')
+            ->leftJoin('modules as m', 'm.id', '=', 's.module_id')
+            ->where('s.id', (int) $order->store_id)
+            ->value('m.module_type'));
+
+        return self::ecommerceRevenueCodeForModuleType($moduleType);
+    }
+
+    /**
+     * Module-to-revenue mapping uses existing chart-of-account codes only.
+     * New module types deliberately fall back to the E-commerce revenue account
+     * until Finance configures a dedicated existing account code.
+     */
+    public static function ecommerceRevenueCodeForModuleType(string $moduleType): string
+    {
+        $moduleType = strtolower(trim($moduleType));
+
+        if (in_array($moduleType, ['pharmacy'], true)) {
+            return 'SALES-PHARMACY';
+        }
+        if (in_array($moduleType, ['food', 'restaurant'], true)) {
+            return 'SALES-RESTAURANT';
+        }
+        if (in_array($moduleType, ['grocery', 'fish_seafood', 'meat', 'vegetables_fruits'], true)) {
+            return 'SALES-GROCERY';
+        }
+
+        return 'SALES-ECOMMERCE';
+    }
+
     public function syncEcommerceOrder(EcommerceOrder $order): ?StoreJournal
     {
         if (in_array($order->order_status, ['canceled', 'cancelled', 'returned', 'refunded'], true) || $order->payment_status === 'refunded') { $this->void('ecommerce_order', $order->id); return null; }
@@ -444,7 +516,7 @@ class AccountingJournalService
             $remaining -= $pointDiscount;
         }
         if ($remaining > 0.009) $lines[] = ['account_id' => $this->account('AR-CUSTOMER')->id, 'debit' => $remaining, 'narration' => 'E-commerce receivable', 'party_type' => 'customer', 'party_id' => $order->customer_id];
-        if ($revenue > 0) $lines[] = ['account_id' => $this->account('SALES-ECOMMERCE')->id, 'credit' => $revenue, 'narration' => 'E-commerce sales'];
+        if ($revenue > 0) $lines[] = ['account_id' => $this->account($this->ecommerceRevenueCode($order))->id, 'credit' => $revenue, 'narration' => 'Online Store sales'];
         if ($vat > 0) $lines[] = ['account_id' => $this->account('TAX-COLLECTED')->id, 'credit' => $vat, 'narration' => 'Output tax'];
         $order->loadMissing('items');
         $productCosts = Product::query()->whereIn('id', $order->items->pluck('product_id')->filter())->get()->keyBy('id');

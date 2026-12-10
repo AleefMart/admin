@@ -57,6 +57,33 @@
                     </li>
 
 
+                    @if (auth('admin')->check() && (int) auth('admin')->user()->role_id === 1)
+                        <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/business-settings/platform-workspaces*') ? 'active' : '' }}">
+                            <a class="js-navbar-vertical-aside-menu-link nav-link"
+                               href="{{ route('admin.business-settings.platform-workspaces.index') }}"
+                               title="{{ translate('Global Workspace') }}">
+                                <i class="tio-globe nav-icon"></i>
+                                <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">Global Workspace</span>
+                            </a>
+                        </li>
+                        <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/business-settings/country-workspaces*') ? 'active' : '' }}">
+                            <a class="js-navbar-vertical-aside-menu-link nav-link"
+                               href="{{ route('admin.business-settings.country-workspaces.index') }}"
+                               title="Country Workspace">
+                                <i class="tio-flag nav-icon"></i>
+                                <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">Country Workspace</span>
+                            </a>
+                        </li>
+                        <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/business-settings/platform-capabilities*') ? 'active' : '' }}">
+                            <a class="js-navbar-vertical-aside-menu-link nav-link"
+                               href="{{ route('admin.business-settings.platform-capabilities.index') }}"
+                               title="Master Capability Controls">
+                                <i class="tio-settings nav-icon"></i>
+                                <span class="navbar-vertical-aside-mini-mode-hidden-elements text-truncate">Master Capability Controls</span>
+                            </a>
+                        </li>
+                    @endif
+
                     @if (\App\CentralLogics\Helpers::module_permission_check('zone'))
                         <li class="navbar-vertical-aside-has-menu {{ Request::is('admin/business-settings/zone*') ? 'active' : '' }}">
                             <a class="js-navbar-vertical-aside-menu-link nav-link"
