@@ -68,6 +68,7 @@ jobs:
           php -l app/Models/StorePanel/RestaurantOrder.php
           php -l app/Models/StorePanel/Sale.php
           php -l app/Http/Controllers/Vendor/OrderRewardSettlementController.php
+          php -l app/Http/Controllers/Vendor/WalletController.php
           php -l app/Http/Controllers/Admin/OrderRewardSettlementController.php
           php -l app/Services/OrderRewardSettlementService.php
           php -l app/Services/OrderCommissionAssessmentService.php
