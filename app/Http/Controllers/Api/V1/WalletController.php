@@ -234,6 +234,7 @@ class WalletController extends Controller
 
     public function transferMartFromDrivemondWallet(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.wallet');
         $validator = Validator::make($request->all(), [
             'currency' => 'required',
             'amount' => 'required',
