@@ -65,8 +65,8 @@ class CustomerFeaturePolicyResolverTest extends TestCase
 
     public function test_rank_policy_overrides_country_and_global(): void
     {
-        $this->insertPolicy('global', 0, null, true, false, null, 'customer.wallet');
-        $this->insertPolicy('country', 44, null, true, false, null, 'customer.wallet');
+        $this->insertPolicy('global', 0, null, true, false, null, 'customer.points');
+        $this->insertPolicy('country', 44, null, true, false, null, 'customer.points');
         $this->insertPolicy('rank', 0, 'gold', false, true, null, 'customer.points');
 
         $policy = app(CustomerFeaturePolicyResolver::class)->resolve(
