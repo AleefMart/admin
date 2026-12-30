@@ -78,6 +78,20 @@ class CustomerFeaturePolicyResolverTest extends TestCase
         $this->assertSame('rank', $policy['scope_type']);
     }
 
+    public function test_country_policy_overrides_global_default(): void
+    {
+        $this->insertPolicy('global', 0, null, true, false, null, 'customer.addresses');
+        $this->insertPolicy('country', 44, null, false, true, null, 'customer.addresses');
+
+        $policy = app(CustomerFeaturePolicyResolver::class)->resolve(
+            'customer.addresses', (object) ['id' => 21], 44, null
+        );
+
+        $this->assertFalse($policy['enabled']);
+        $this->assertTrue($policy['required']);
+        $this->assertSame('country', $policy['scope_type']);
+    }
+
     public function test_future_policy_is_not_effective_yet(): void
     {
         $this->insertPolicy('global', 0, null, false, true, now()->addDay(), 'customer.affiliate');
