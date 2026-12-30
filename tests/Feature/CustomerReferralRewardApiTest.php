@@ -1,0 +1,162 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Http\Controllers\Api\V1\CustomerReferralController;
+use App\Http\Controllers\Api\V1\CustomerRewardController;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+class CustomerReferralRewardApiTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Schema::dropIfExists('customer_feature_policies');
+        Schema::dropIfExists('customer_kyc_profiles');
+        Schema::dropIfExists('am_referral_attributions');
+        Schema::dropIfExists('am_reward_ledger_entries');
+
+        Schema::create('am_referral_attributions', function (Blueprint $table): void {
+            $table->id();
+            $table->string('referral_code', 80);
+            $table->string('referrer_type', 32);
+            $table->unsignedBigInteger('referrer_id');
+            $table->string('invitee_type', 32)->nullable();
+            $table->unsignedBigInteger('invitee_id')->nullable();
+            $table->string('channel', 32)->default('invite');
+            $table->string('status', 24)->default('pending');
+            $table->unsignedBigInteger('country_id')->nullable();
+            $table->char('country_code', 2)->nullable();
+            $table->char('currency_code', 3)->nullable();
+            $table->string('source_key', 160)->unique();
+            $table->timestamp('clicked_at')->nullable();
+            $table->timestamp('registered_at')->nullable();
+            $table->timestamp('qualified_at')->nullable();
+            $table->json('attribution_snapshot')->nullable();
+            $table->timestamps();
+        });
+
+        Schema::create('am_reward_ledger_entries', function (Blueprint $table): void {
+            $table->id();
+            $table->string('source_type', 40);
+            $table->unsignedBigInteger('source_id');
+            $table->string('reward_key', 64);
+            $table->string('beneficiary_type', 32);
+            $table->unsignedBigInteger('beneficiary_id');
+            $table->string('asset_type', 32);
+            $table->string('asset_code', 64);
+            $table->decimal('amount', 20, 4)->default(0);
+            $table->decimal('points', 24, 4)->default(0);
+            $table->char('currency_code', 3)->nullable();
+            $table->timestamp('source_completed_at')->nullable();
+            $table->timestamp('fully_paid_at')->nullable();
+            $table->timestamp('eligible_at')->nullable();
+            $table->string('status', 24)->default('pending');
+            $table->timestamp('released_at')->nullable();
+            $table->timestamp('reversed_at')->nullable();
+            $table->timestamps();
+        });
+    }
+
+    protected function tearDown(): void
+    {
+        Schema::dropIfExists('customer_feature_policies');
+        Schema::dropIfExists('customer_kyc_profiles');
+        Schema::dropIfExists('am_referral_attributions');
+        Schema::dropIfExists('am_reward_ledger_entries');
+        parent::tearDown();
+    }
+
+    public function test_referral_api_returns_only_authenticated_referrers_invitees(): void
+    {
+        DB::table('am_referral_attributions')->insert([
+            $this->inviteRow('owner-invite', 10, 101),
+            $this->inviteRow('other-invite', 20, 202),
+        ]);
+
+        $response = app(CustomerReferralController::class)->index($this->requestForUser(10, 'OWNCODE'));
+        $data = $response->getData(true);
+
+        $this->assertSame('OWNCODE', $data['referral_code']);
+        $this->assertSame(1, $data['summary']['total']);
+        $this->assertSame(101, (int) $data['invites']['data'][0]['invitee_id']);
+        $this->assertNotSame(202, (int) $data['invites']['data'][0]['invitee_id']);
+    }
+
+    public function test_rewards_api_isolated_by_beneficiary_type_and_id(): void
+    {
+        DB::table('am_reward_ledger_entries')->insert([
+            $this->rewardRow(10, 'customer', 100, 'CUSTOMER-OWN'),
+            $this->rewardRow(20, 'customer', 200, 'CUSTOMER-OTHER'),
+            $this->rewardRow(10, 'vendor', 300, 'VENDOR-SAME-ID'),
+        ]);
+
+        $response = app(CustomerRewardController::class)->index($this->requestForUser(10));
+        $data = $response->getData(true);
+
+        $this->assertCount(1, $data['entries']['data']);
+        $this->assertSame('CUSTOMER-OWN', $data['entries']['data'][0]['reward_key']);
+    }
+
+    public function test_referral_api_rejects_disabled_feature_policy(): void
+    {
+        Schema::create('customer_feature_policies', function (Blueprint $table): void {
+            $table->id();
+            $table->string('feature_key');
+            $table->string('scope_type');
+            $table->unsignedBigInteger('scope_id')->default(0);
+            $table->string('rank_key')->nullable();
+            $table->boolean('is_enabled')->default(true);
+            $table->boolean('is_required')->default(false);
+            $table->json('configuration')->nullable();
+            $table->unsignedInteger('version')->default(1);
+            $table->timestamp('effective_at')->nullable();
+            $table->timestamps();
+        });
+        DB::table('customer_feature_policies')->insert([
+            'feature_key' => 'customer.referrals', 'scope_type' => 'user', 'scope_id' => 10,
+            'is_enabled' => false, 'is_required' => false, 'version' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        try {
+            app(CustomerReferralController::class)->index($this->requestForUser(10, 'OWNCODE'));
+            $this->fail('Disabled referral feature must be forbidden.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+    }
+
+    private function requestForUser(int $id, ?string $code = null): Request
+    {
+        $user = (object) ['id' => $id, 'ref_code' => $code, 'country_code' => null, 'zone_id' => null];
+        $request = Request::create('/api/v1/customer/test', 'GET');
+        $request->setUserResolver(fn () => $user);
+        return $request;
+    }
+
+    private function inviteRow(string $source, int $referrer, int $invitee): array
+    {
+        return [
+            'referral_code' => 'CODE-' . $referrer, 'referrer_type' => 'customer',
+            'referrer_id' => $referrer, 'invitee_type' => 'customer', 'invitee_id' => $invitee,
+            'channel' => 'invite', 'status' => 'registered', 'source_key' => $source,
+            'registered_at' => now(), 'created_at' => now(), 'updated_at' => now(),
+        ];
+    }
+
+    private function rewardRow(int $beneficiaryId, string $type, int $id, string $key): array
+    {
+        return [
+            'source_type' => 'test', 'source_id' => $id, 'reward_key' => $key,
+            'beneficiary_type' => $type, 'beneficiary_id' => $beneficiaryId,
+            'asset_type' => 'points', 'asset_code' => 'LOYALTY', 'amount' => 0,
+            'points' => 10, 'status' => 'released', 'created_at' => now(), 'updated_at' => now(),
+        ];
+    }
+}
