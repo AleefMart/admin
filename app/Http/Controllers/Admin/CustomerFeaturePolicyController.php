@@ -87,6 +87,12 @@ class CustomerFeaturePolicyController extends Controller
             'effective_at' => ['nullable', 'date'],
         ]);
 
+        if (! (bool) $data['is_enabled'] && (bool) $data['is_required']) {
+            return back()->withErrors([
+                'is_required' => 'A disabled feature cannot be marked mandatory. Enable the feature or set its requirement to optional.',
+            ])->withInput();
+        }
+
         $scopeId = match ($data['scope_type']) {
             'global' => 0,
             default => (int) ($data['scope_id'] ?? 0),
