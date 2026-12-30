@@ -1810,7 +1810,7 @@ class OrderController extends Controller
 
     public function get_order_list(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
         $validator = Validator::make($request->all(), [
             'limit' => 'required',
             'offset' => 'required',
@@ -1853,7 +1853,7 @@ class OrderController extends Controller
 
     public function get_running_orders(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
         $validator = Validator::make($request->all(), [
             'limit' => 'required',
             'offset' => 'required',
@@ -1892,7 +1892,7 @@ class OrderController extends Controller
 
     public function get_order_details(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
         $validator = Validator::make($request->all(), [
             'order_id' => 'required',
         ]);
@@ -1940,7 +1940,7 @@ class OrderController extends Controller
 
     public function cancel_order(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
         $validator = Validator::make($request->all(), [
             'reason' => 'required|max:255',
             'guest_id' => $request->user ? 'nullable' : 'required',
@@ -2005,7 +2005,7 @@ class OrderController extends Controller
 
     public function refund_request(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.orders');
         if (BusinessSetting::where(['key' => 'refund_active_status'])->first()->value == false) {
             return response()->json([
                 'errors' => [
