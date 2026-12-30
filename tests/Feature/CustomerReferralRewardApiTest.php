@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Http\Controllers\Api\V1\CustomerReferralController;
 use App\Http\Controllers\Api\V1\CustomerRewardController;
+use App\Services\CustomerReferralAttributionService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -70,6 +71,21 @@ class CustomerReferralRewardApiTest extends TestCase
         Schema::dropIfExists('am_referral_attributions');
         Schema::dropIfExists('am_reward_ledger_entries');
         parent::tearDown();
+    }
+
+    public function test_registration_attribution_is_created_once_and_blocks_self_referral(): void
+    {
+        $service = app(CustomerReferralAttributionService::class);
+
+        $this->assertTrue($service->recordRegistration(10, 101, 'OWNCODE'));
+        $this->assertFalse($service->recordRegistration(10, 101, 'OWNCODE'));
+        $this->assertFalse($service->recordRegistration(10, 10, 'OWNCODE'));
+
+        $row = DB::table('am_referral_attributions')->where('source_key', 'customer-registration:101')->first();
+        $this->assertNotNull($row);
+        $this->assertSame(10, (int) $row->referrer_id);
+        $this->assertSame(101, (int) $row->invitee_id);
+        $this->assertSame('registered', $row->status);
     }
 
     public function test_referral_api_returns_only_authenticated_referrers_invitees(): void
