@@ -49,11 +49,27 @@ class CustomerFeatureAccess
         return $policy;
     }
 
+    /**
+     * A mandatory KYC policy is a prerequisite for protected customer features.
+     * Optional KYC never blocks the customer's other account services.
+     */
     public function assertEnabled(Request $request, string $featureKey): array
     {
         $policy = $this->policy($request, $featureKey);
         abort_unless(($policy['enabled'] ?? true) === true, 403,
             'This customer feature is disabled by the active AleefShop policy.');
+
+        if ($featureKey !== 'customer.kyc') {
+            $kycPolicy = $this->policy($request, 'customer.kyc');
+            if (($kycPolicy['enabled'] ?? true) && ($kycPolicy['required'] ?? false)) {
+                $verified = Schema::hasTable('customer_kyc_profiles')
+                    && DB::table('customer_kyc_profiles')->where('user_id', $request->user()->id)
+                        ->where('status', 'verified')->exists();
+
+                abort_unless($verified, 403, 'Identity verification is mandatory before using this customer feature.');
+            }
+        }
+
         return $policy;
     }
 }
