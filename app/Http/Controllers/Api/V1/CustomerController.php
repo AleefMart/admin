@@ -189,6 +189,7 @@ class CustomerController extends Controller
 
     public function info(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'account.profile');
         if (!$request->hasHeader('X-localization')) {
 
             $errors = [];
@@ -226,6 +227,7 @@ class CustomerController extends Controller
 
     public function update_interest(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'account.profile');
         $validator = Validator::make($request->all(), [
             'interest' => 'required|array',
         ]);
@@ -381,6 +383,7 @@ class CustomerController extends Controller
     #handshake
     public function update_profile(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'account.profile');
         $validator = Validator::make($request->all(), [
             'name' => 'required',
             'email' => 'required|unique:users,email,' . $request?->user()?->id,
