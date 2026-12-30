@@ -16,6 +16,7 @@ class CouponController extends Controller
 {
     public function list(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.coupons');
         if (!$request->hasHeader('zoneId')) {
             $errors = [];
             array_push($errors, ['code' => 'zoneId', 'message' => translate('messages.zone_id_required')]);
@@ -85,6 +86,7 @@ class CouponController extends Controller
 
     public function apply(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.coupons');
 
         $validator = Validator::make($request->all(), [
             'code' => 'required',
