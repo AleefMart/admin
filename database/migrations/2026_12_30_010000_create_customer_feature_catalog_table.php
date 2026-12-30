@@ -38,6 +38,11 @@ return new class extends Migration
             ['customer.addresses', 'Shopping', 'Saved Addresses', 'Customer delivery address management.', 11],
             ['customer.support', 'Support', 'Customer Support', 'Customer support and communication features.', 12],
             ['customer.subscriptions', 'Shopping', 'Subscriptions', 'Customer subscription and recurring purchase features.', 13],
+            ['customer.coupons', 'Shopping', 'Coupons', 'Customer coupons and promotional vouchers.', 14],
+            ['customer.messages', 'Support', 'Inbox & Messages', 'Customer support conversations and messages.', 15],
+            ['customer.settings', 'Account', 'Account Settings', 'Customer account preferences and settings.', 16],
+            ['customer.transactions', 'Finance', 'Transactions', 'Customer transaction and financial activity history.', 17],
+            ['customer.order_tracking', 'Shopping', 'Order Tracking', 'Customer order tracking and delivery status.', 18],
         ];
 
         foreach ($features as [$key, $group, $label, $description, $order]) {
