@@ -49,10 +49,10 @@ class CustomerFeaturePolicyResolverTest extends TestCase
 
     public function test_user_policy_overrides_rank_country_and_global(): void
     {
-        $this->insertPolicy('global', 0, null, true, false);
-        $this->insertPolicy('country', 44, null, true, false);
-        $this->insertPolicy('rank', 0, 'silver', true, false);
-        $this->insertPolicy('user', 21, null, false, true);
+        $this->insertPolicy('global', 0, null, true, false, null, 'customer.wallet');
+        $this->insertPolicy('country', 44, null, true, false, null, 'customer.wallet');
+        $this->insertPolicy('rank', 0, 'silver', true, false, null, 'customer.wallet');
+        $this->insertPolicy('user', 21, null, false, true, null, 'customer.wallet');
 
         $policy = app(CustomerFeaturePolicyResolver::class)->resolve(
             'customer.wallet', (object) ['id' => 21], 44, 'silver'
@@ -65,9 +65,9 @@ class CustomerFeaturePolicyResolverTest extends TestCase
 
     public function test_rank_policy_overrides_country_and_global(): void
     {
-        $this->insertPolicy('global', 0, null, true, false);
-        $this->insertPolicy('country', 44, null, true, false);
-        $this->insertPolicy('rank', 0, 'gold', false, true);
+        $this->insertPolicy('global', 0, null, true, false, null, 'customer.wallet');
+        $this->insertPolicy('country', 44, null, true, false, null, 'customer.wallet');
+        $this->insertPolicy('rank', 0, 'gold', false, true, null, 'customer.points');
 
         $policy = app(CustomerFeaturePolicyResolver::class)->resolve(
             'customer.points', (object) ['id' => 21], 44, 'gold'
@@ -80,7 +80,7 @@ class CustomerFeaturePolicyResolverTest extends TestCase
 
     public function test_future_policy_is_not_effective_yet(): void
     {
-        $this->insertPolicy('global', 0, null, false, true, now()->addDay());
+        $this->insertPolicy('global', 0, null, false, true, now()->addDay(), 'customer.affiliate');
 
         $policy = app(CustomerFeaturePolicyResolver::class)->resolve(
             'customer.affiliate', (object) ['id' => 21], null, null
@@ -97,10 +97,11 @@ class CustomerFeaturePolicyResolverTest extends TestCase
         ?string $rankKey,
         bool $enabled,
         bool $required,
-        $effectiveAt = null
+        $effectiveAt = null,
+        string $featureKey = 'customer.kyc'
     ): void {
         DB::table('customer_feature_policies')->insert([
-            'feature_key' => 'customer.' . ($scope === 'rank' ? 'points' : ($scope === 'user' ? 'wallet' : 'kyc')),
+            'feature_key' => $featureKey,
             'scope_type' => $scope,
             'scope_id' => $scopeId,
             'rank_key' => $rankKey,
