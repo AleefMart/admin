@@ -45,7 +45,7 @@ class CustomerFeaturePolicyResolverTest extends TestCase
         parent::tearDown();
     }
 
-    private function policy(string $scope, int $scopeId, bool $enabled, bool $required = false, ?string $rankKey = null, ?string $effectiveAt = null): void
+    private function policy(string $scope, int $scopeId, bool $enabled, bool $required = false, ?string $rankKey = null, ?string $effectiveAt = null, int $version = 1): void
     {
         DB::table('customer_feature_policies')->insert([
             'feature_key' => $this->featureKey,
@@ -55,7 +55,7 @@ class CustomerFeaturePolicyResolverTest extends TestCase
             'is_enabled' => $enabled,
             'is_required' => $required,
             'configuration' => null,
-            'version' => 1,
+            'version' => $version,
             'change_reason' => 'Automated policy resolver test',
             'effective_at' => $effectiveAt ?? now(),
             'created_at' => now(),
@@ -111,7 +111,7 @@ class CustomerFeaturePolicyResolverTest extends TestCase
     public function test_future_policy_does_not_override_current_policy(): void
     {
         $this->policy('global', 0, true);
-        $this->policy('global', 0, false, true, null, now()->addDay()->toDateTimeString());
+        $this->policy('global', 0, false, true, null, now()->addDay()->toDateTimeString(), 2);
 
         $result = app(CustomerFeaturePolicyResolver::class)->resolve(
             $this->featureKey, (object) ['id' => 99], null, null
