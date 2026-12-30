@@ -119,6 +119,70 @@ class CustomerReferralRewardApiTest extends TestCase
         $this->assertSame('CUSTOMER-OWN', $data['entries']['data'][0]['reward_key']);
     }
 
+    public function test_rewards_api_rejects_disabled_feature_policy(): void
+    {
+        $this->createPolicyTable();
+        DB::table('customer_feature_policies')->insert([
+            'feature_key' => 'customer.rewards', 'scope_type' => 'user', 'scope_id' => 10,
+            'is_enabled' => false, 'is_required' => false, 'version' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        try {
+            app(CustomerRewardController::class)->index($this->requestForUser(10));
+            $this->fail('Disabled rewards feature must be forbidden.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+    }
+
+    public function test_mandatory_kyc_blocks_customer_feature_until_verified(): void
+    {
+        $this->createPolicyTable();
+        Schema::create('customer_kyc_profiles', function (Blueprint $table): void {
+            $table->id();
+            $table->unsignedBigInteger('user_id');
+            $table->string('status');
+            $table->unsignedBigInteger('home_country_id')->nullable();
+        });
+        DB::table('customer_feature_policies')->insert([
+            'feature_key' => 'customer.kyc', 'scope_type' => 'global', 'scope_id' => 0,
+            'is_enabled' => true, 'is_required' => true, 'version' => 1,
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        try {
+            app(CustomerReferralController::class)->index($this->requestForUser(10, 'OWNCODE'));
+            $this->fail('Mandatory KYC must block unverified customers.');
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+            $this->assertSame(403, $exception->getStatusCode());
+        }
+
+        DB::table('customer_kyc_profiles')->insert([
+            'user_id' => 10, 'status' => 'verified',
+        ]);
+        $response = app(CustomerReferralController::class)->index($this->requestForUser(10, 'OWNCODE'));
+        $this->assertSame(200, $response->getStatusCode());
+    }
+
+    private function createPolicyTable(): void
+    {
+        if (Schema::hasTable('customer_feature_policies')) return;
+        Schema::create('customer_feature_policies', function (Blueprint $table): void {
+            $table->id();
+            $table->string('feature_key');
+            $table->string('scope_type');
+            $table->unsignedBigInteger('scope_id')->default(0);
+            $table->string('rank_key')->nullable();
+            $table->boolean('is_enabled')->default(true);
+            $table->boolean('is_required')->default(false);
+            $table->json('configuration')->nullable();
+            $table->unsignedInteger('version')->default(1);
+            $table->timestamp('effective_at')->nullable();
+            $table->timestamps();
+        });
+    }
+
     public function test_referral_api_rejects_disabled_feature_policy(): void
     {
         Schema::create('customer_feature_policies', function (Blueprint $table): void {
