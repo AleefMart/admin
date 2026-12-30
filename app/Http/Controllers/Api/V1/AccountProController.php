@@ -41,7 +41,7 @@ class AccountProController extends Controller
     }
     public function upgradeAccount(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.rank');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.rank');
         try {
             $response = $this->proService()->convertToProAccount();
 
@@ -60,13 +60,13 @@ class AccountProController extends Controller
 
     public function upgradeAccountByWallet(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.rank');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.rank');
         return $this->upgradeAccount($request);
     }
 
     public function buyPoint(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.points');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.points');
         $currencyNeed = $this->proService()->needCurrencyToBecomePro();
 
         $pointRemaining = $this->proService()->pointRemainingToBecomePro();
@@ -174,7 +174,7 @@ class AccountProController extends Controller
 
     public function getList(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.points');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.points');
         $response = $this->proService()->getAccountProRelatedCoinTransactions();
 
         return $response;
@@ -182,7 +182,7 @@ class AccountProController extends Controller
 
     public function getStatus(Request $request)
     {
-        app(\\App\\Services\\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.rank');
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.rank');
         return $this->proService()->getProAccountStatus();
     }
 }
