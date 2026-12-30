@@ -350,6 +350,8 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
             Route::get('info', 'CustomerController@info');
             Route::get('rank/progress', 'CustomerRankController@progress');
             Route::get('features', 'CustomerFeatureController@index');
+            Route::get('referrals', 'CustomerReferralController@index');
+            Route::get('rewards', 'CustomerRewardController@index');
             Route::get('kyc/feature-policy', 'CustomerKycController@featurePolicy');
             Route::get('kyc/countries', 'CustomerKycController@countries');
             Route::get('kyc', 'CustomerKycController@show');
