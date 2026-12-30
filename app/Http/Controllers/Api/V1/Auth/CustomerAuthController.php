@@ -454,6 +454,35 @@ class CustomerAuthController extends Controller
                 return response()->json(['errors' => Helpers::error_formater('ref_code', translate('messages.referer_code_not_found'))], 405);
             }
 
+            // Honour the referrer's scoped customer invitation policy at signup.
+            $referrerCountryId = null;
+            if (DB::getSchemaBuilder()->hasTable('customer_kyc_profiles')) {
+                $referrerCountryId = DB::table('customer_kyc_profiles')
+                    ->where('user_id', $referar_user->id)->where('status', 'verified')
+                    ->value('home_country_id');
+            }
+            if (!$referrerCountryId && !empty($referar_user->country_code)) {
+                $referrerCountryId = \App\Models\Country::query()
+                    ->where('iso2', strtoupper((string) $referar_user->country_code))->value('id');
+            }
+            $referrerRankKey = null;
+            if (DB::getSchemaBuilder()->hasTable('am_rank_history') && DB::getSchemaBuilder()->hasTable('am_rank_definitions')) {
+                $referrerRankKey = DB::table('am_rank_history as h')
+                    ->join('am_rank_definitions as r', 'r.id', '=', 'h.to_rank_id')
+                    ->where('h.subject_type', 'customer')->where('h.subject_id', $referar_user->id)
+                    ->where('h.status', 'approved')->orderByDesc('h.effective_at')->orderByDesc('h.id')
+                    ->value('r.rank_key');
+            }
+            $referralPolicy = app(\App\Services\CustomerFeaturePolicyResolver::class)->resolve(
+                'customer.referrals', $referar_user,
+                $referrerCountryId ? (int) $referrerCountryId : null, $referrerRankKey
+            );
+            if (($referralPolicy['enabled'] ?? true) === false) {
+                return response()->json([
+                    'errors' => Helpers::error_formater('ref_code', 'Customer invitations are disabled for this referrer.')
+                ], 403);
+            }
+
             if (WalletTransaction::where('reference', $request->phone)->first()) {
                 return response()->json(['errors' => Helpers::error_formater('phone', translate('Referrer code already used'))], 203);
             }
