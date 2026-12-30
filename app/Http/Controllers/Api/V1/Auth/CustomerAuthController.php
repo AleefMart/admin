@@ -526,26 +526,11 @@ class CustomerAuthController extends Controller
         $user->ref_code = Helpers::generate_referer_code($user);
         $user->save();
 
-        // Keep AleefShop's direct invitation attribution separate from the
-        // legacy ref_by field and its wallet-based referral program.
-        if ($ref_by && $request->ref_code && DB::getSchemaBuilder()->hasTable('am_referral_attributions')) {
-            DB::table('am_referral_attributions')->insertOrIgnore([
-                'referral_code' => (string) $request->ref_code,
-                'referrer_type' => 'customer',
-                'referrer_id' => (int) $ref_by,
-                'invitee_type' => 'customer',
-                'invitee_id' => (int) $user->id,
-                'channel' => 'invite',
-                'status' => 'registered',
-                'source_key' => 'customer-registration:' . $user->id,
-                'registered_at' => now(),
-                'attribution_snapshot' => json_encode([
-                    'invite_code' => (string) $request->ref_code,
-                    'registered_customer_id' => (int) $user->id,
-                ]),
-                'created_at' => now(),
-                'updated_at' => now(),
-            ]);
+        // Keep direct invitation attribution idempotent and separate from legacy ref_by.
+        if ($ref_by && $request->ref_code) {
+            app(\App\Services\CustomerReferralAttributionService::class)->recordRegistration(
+                (int) $ref_by, (int) $user->id, (string) $request->ref_code
+            );
         }
 
         $token = $user->createToken('RestaurantCustomerAuth')->accessToken;
