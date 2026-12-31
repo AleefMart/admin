@@ -9,10 +9,19 @@ return new class extends Migration {
     public function up(): void
     {
         if (Schema::hasTable('am_referral_attributions')) {
-            Schema::table('am_referral_attributions', function (Blueprint $table): void {
+            // Earlier deployments may already have removed the legacy unique
+            // index, so inspect the live schema before attempting the drop.
+            $indexes = collect(Schema::getIndexes('am_referral_attributions'))
+                ->keyBy('name');
+
+            Schema::table('am_referral_attributions', function (Blueprint $table) use ($indexes): void {
                 // One invite code may legitimately attribute multiple invitees.
-                $table->dropUnique('am_referral_attributions_referral_code_unique');
-                $table->index('referral_code', 'am_referral_code_lookup_idx');
+                if ($indexes->has('am_referral_attributions_referral_code_unique')) {
+                    $table->dropUnique('am_referral_attributions_referral_code_unique');
+                }
+                if (!$indexes->has('am_referral_code_lookup_idx')) {
+                    $table->index('referral_code', 'am_referral_code_lookup_idx');
+                }
             });
         }
 
