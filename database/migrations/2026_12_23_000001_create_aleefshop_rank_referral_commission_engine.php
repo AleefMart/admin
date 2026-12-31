@@ -122,7 +122,7 @@ return new class extends Migration
         if (! Schema::hasTable('am_referral_attributions')) {
             Schema::create('am_referral_attributions', function (Blueprint $table): void {
                 $table->id();
-                $table->string('referral_code', 80)->unique();
+                $table->string('referral_code', 80); // One code may be used by multiple invitees; source_key enforces idempotency.
                 $table->string('referrer_type', 32);
                 $table->unsignedBigInteger('referrer_id');
                 $table->string('invitee_type', 32)->nullable();
