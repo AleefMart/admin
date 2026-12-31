@@ -13,7 +13,7 @@ class CustomerFeatureAccessTest extends TestCase
     public function test_enabled_feature_policy_is_returned_to_customer_service(): void
     {
         $resolver = Mockery::mock(CustomerFeaturePolicyResolver::class);
-        $resolver->shouldReceive('resolve')->once()->andReturn([
+        $resolver->shouldReceive('resolve')->twice()->andReturn([
             'feature_key' => 'customer.wallet',
             'enabled' => true,
             'required' => false,
