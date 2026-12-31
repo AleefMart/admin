@@ -185,19 +185,7 @@ class CustomerReferralRewardApiTest extends TestCase
 
     public function test_referral_api_rejects_disabled_feature_policy(): void
     {
-        Schema::create('customer_feature_policies', function (Blueprint $table): void {
-            $table->id();
-            $table->string('feature_key');
-            $table->string('scope_type');
-            $table->unsignedBigInteger('scope_id')->default(0);
-            $table->string('rank_key')->nullable();
-            $table->boolean('is_enabled')->default(true);
-            $table->boolean('is_required')->default(false);
-            $table->json('configuration')->nullable();
-            $table->unsignedInteger('version')->default(1);
-            $table->timestamp('effective_at')->nullable();
-            $table->timestamps();
-        });
+        $this->createPolicyTable();
         DB::table('customer_feature_policies')->insert([
             'feature_key' => 'customer.referrals', 'scope_type' => 'user', 'scope_id' => 10,
             'is_enabled' => false, 'is_required' => false, 'version' => 1,
@@ -207,7 +195,7 @@ class CustomerReferralRewardApiTest extends TestCase
         try {
             app(CustomerReferralController::class)->index($this->requestForUser(10, 'OWNCODE'));
             $this->fail('Disabled referral feature must be forbidden.');
-        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
+        } catch (\\Symfony\\Component\\HttpKernel\\Exception\\HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
         }
     }
