@@ -88,6 +88,17 @@ class CustomerReferralRewardApiTest extends TestCase
         $this->assertSame('registered', $row->status);
     }
 
+    public function test_one_invitation_code_can_register_multiple_distinct_invitees(): void
+    {
+        $service = app(CustomerReferralAttributionService::class);
+
+        $this->assertTrue($service->recordRegistration(10, 101, 'OWNCODE'));
+        $this->assertTrue($service->recordRegistration(10, 102, 'OWNCODE'));
+
+        $this->assertSame(2, DB::table('am_referral_attributions')
+            ->where('referrer_id', 10)->where('referral_code', 'OWNCODE')->count());
+    }
+
     public function test_referral_api_returns_only_authenticated_referrers_invitees(): void
     {
         DB::table('am_referral_attributions')->insert([
