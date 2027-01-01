@@ -101,13 +101,26 @@ class CustomerReferralRewardApiTest extends TestCase
             ['value' => '1']
         );
 
-        // The schema-only CI baseline retains the legacy Passport personal
-        // access client (provider NULL, personal_access_client=1). Reuse it:
-        // Passport v13 generates UUID client IDs, while this legacy production
-        // schema uses unsigned BIGINT IDs; inserting a new client would truncate.
-        $this->assertDatabaseHas('oauth_clients', [
+        // CI strips application data from the SQL baseline, so recreate a
+        // minimal legacy Passport personal-access client using the production
+        // BIGINT schema. Passport v13's repository generates UUID IDs, which
+        // are incompatible with this existing AleefMart oauth_clients table.
+        $passportClientId = DB::table('oauth_clients')->insertGetId([
+            'user_id' => null,
+            'name' => 'AleefShop referral E2E test',
+            'secret' => bin2hex(random_bytes(20)),
+            'provider' => null,
+            'redirect' => 'http://localhost',
             'personal_access_client' => 1,
+            'password_client' => 0,
             'revoked' => 0,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        DB::table('oauth_personal_access_clients')->insert([
+            'client_id' => $passportClientId,
+            'created_at' => now(),
+            'updated_at' => now(),
         ]);
 
         // Signup awards are outside this attribution contract; isolate that
