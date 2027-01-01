@@ -37,5 +37,22 @@ class AleefShopRewardLedgerServiceTest extends TestCase
         $this->assertSame(1, DB::table('am_reward_ledger_entries')->where('legacy_entry_id', $entryId)->count());
         $this->assertSame('pending', DB::table('am_reward_ledger_entries')->where('legacy_entry_id', $entryId)->value('status'));
         $this->assertSame(1, DB::table('am_reward_source_mappings')->where('legacy_id', $entryId)->count());
+
+        // A later refund/chargeback must reverse even an already released
+        // canonical reward entry; released is not an irreversible terminal state.
+        $service->markSettlementReleased($settlementId);
+        $this->assertSame(
+            'released',
+            DB::table('am_reward_ledger_entries')->where('legacy_entry_id', $entryId)->value('status')
+        );
+
+        $service->markSettlementReversed($settlementId);
+        $this->assertSame(
+            'reversed',
+            DB::table('am_reward_ledger_entries')->where('legacy_entry_id', $entryId)->value('status')
+        );
+        $this->assertNotNull(
+            DB::table('am_reward_ledger_entries')->where('legacy_entry_id', $entryId)->value('reversed_at')
+        );
     }
 }
