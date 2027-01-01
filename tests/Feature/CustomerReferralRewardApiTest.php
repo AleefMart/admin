@@ -15,15 +15,14 @@ use Tests\TestCase;
 
 class CustomerReferralRewardApiTest extends TestCase
 {
+    use DatabaseTransactions;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        Schema::dropIfExists('customer_feature_policies');
-        Schema::dropIfExists('am_referral_attributions');
-        Schema::dropIfExists('am_reward_ledger_entries');
-
-        Schema::create('am_referral_attributions', function (Blueprint $table): void {
+        if (! Schema::hasTable('am_referral_attributions')) {
+            Schema::create('am_referral_attributions', function (Blueprint $table): void {
             $table->id();
             $table->string('referral_code', 80);
             $table->string('referrer_type', 32);
@@ -40,10 +39,12 @@ class CustomerReferralRewardApiTest extends TestCase
             $table->timestamp('registered_at')->nullable();
             $table->timestamp('qualified_at')->nullable();
             $table->json('attribution_snapshot')->nullable();
-            $table->timestamps();
-        });
+                $table->timestamps();
+            });
+        }
 
-        Schema::create('am_reward_ledger_entries', function (Blueprint $table): void {
+        if (! Schema::hasTable('am_reward_ledger_entries')) {
+            Schema::create('am_reward_ledger_entries', function (Blueprint $table): void {
             $table->id();
             $table->string('source_type', 40);
             $table->unsignedBigInteger('source_id');
@@ -61,16 +62,9 @@ class CustomerReferralRewardApiTest extends TestCase
             $table->string('status', 24)->default('pending');
             $table->timestamp('released_at')->nullable();
             $table->timestamp('reversed_at')->nullable();
-            $table->timestamps();
-        });
-    }
-
-    protected function tearDown(): void
-    {
-        Schema::dropIfExists('customer_feature_policies');
-        Schema::dropIfExists('am_referral_attributions');
-        Schema::dropIfExists('am_reward_ledger_entries');
-        parent::tearDown();
+                $table->timestamps();
+            });
+        }
     }
 
     public function test_registration_attribution_is_created_once_and_blocks_self_referral(): void
