@@ -35,7 +35,7 @@ class AleefShopReferralCommissionServiceTest extends TestCase
             $uplines[] = ['type' => 'affiliate', 'id' => 9000 + $level];
             $rates[$level] = 1.0;
         }
-        $keys = $service->recordTenLevelCommission('order', 777001, 'leadership_commission', 1000, 'AED', $rates, $uplines, 7, 2, 'AE', now()->addDays(7));
+        $keys = $service->recordTenLevelCommission('order', 777001, 'leadership_commission', 1000, 'AED', $rates, $uplines, 7, 2, 'AE', now()->subSecond());
         $again = $service->recordTenLevelCommission('order', 777001, 'leadership_commission', 1000, 'AED', $rates, $uplines, 7, 2, 'AE', now()->addDays(7));
 
         $this->assertCount(10, $keys);
@@ -43,5 +43,13 @@ class AleefShopReferralCommissionServiceTest extends TestCase
         $this->assertSame(10, DB::table('am_commission_ledger_entries')->where('source_id', 777001)->count());
         $this->assertSame(10, DB::table('am_commission_ledger_entries')->where('source_id', 777001)->where('status', 'pending')->count());
         $this->assertEquals(100.0, (float) DB::table('am_commission_ledger_entries')->where('source_id', 777001)->sum('commission_amount'));
+
+        $this->assertSame(10, $service->releaseEligibleCommissions('order', 777001));
+        $this->assertSame(10, DB::table('am_commission_ledger_entries')->where('source_id', 777001)->where('status', 'released')->count());
+        $this->assertSame(0, $service->releaseEligibleCommissions('order', 777001));
+
+        $this->assertSame(10, $service->reverseCommissions('order', 777001, 'Source order refunded'));
+        $this->assertSame(10, DB::table('am_commission_ledger_entries')->where('source_id', 777001)->where('status', 'reversed')->count());
+        $this->assertSame(0, $service->reverseCommissions('order', 777001, 'Duplicate refund event'));
     }
 }
