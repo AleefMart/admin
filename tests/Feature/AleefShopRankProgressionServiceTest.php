@@ -31,7 +31,14 @@ class AleefShopRankProgressionServiceTest extends TestCase
             'effective_at' => now()->subMinute(), 'created_by' => 1,
             'change_reason' => 'Test rank requirements', 'created_at' => now(), 'updated_at' => now(),
         ]);
-        $currentRankId = (int) DB::table('am_rank_definitions')->where('rank_key', 'seller_global_director')->value('id');
+        // Create an explicit published current seller rank. The platform's
+        // customer ladder is not a seller ladder and must not be assumed here.
+        $currentRankId = DB::table('am_rank_definitions')->insertGetId([
+            'rank_key' => 'test_rank_seller_current_'.uniqid(), 'rank_order' => 998,
+            'rank_group' => 'seller', 'name' => json_encode(['en' => 'Current Seller Rank']),
+            'is_enabled' => 1, 'status' => 'published', 'version' => 1,
+            'effective_at' => now()->subMinute(), 'created_at' => now(), 'updated_at' => now(),
+        ]);
         DB::table('am_rank_history')->insert([
             'subject_type' => 'seller', 'subject_id' => 987654,
             'to_rank_id' => $currentRankId, 'change_type' => 'manual', 'status' => 'approved',
