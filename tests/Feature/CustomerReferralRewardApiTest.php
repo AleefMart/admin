@@ -5,6 +5,9 @@ namespace Tests\Feature;
 use App\Http\Controllers\Api\V1\CustomerReferralController;
 use App\Http\Controllers\Api\V1\CustomerRewardController;
 use App\Services\CustomerReferralAttributionService;
+use App\Models\BusinessSetting;
+use App\Models\User;
+use App\Services\CoinService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -84,6 +87,48 @@ class CustomerReferralRewardApiTest extends TestCase
         $this->assertSame(10, (int) $row->referrer_id);
         $this->assertSame(101, (int) $row->invitee_id);
         $this->assertSame('registered', $row->status);
+    }
+
+    public function test_real_signup_endpoint_records_direct_referral_attribution(): void
+    {
+        $referrer = User::factory()->create([
+            'status' => 1,
+            'ref_code' => 'E2E-INVITE-CODE',
+        ]);
+
+        BusinessSetting::updateOrCreate(
+            ['key' => 'ref_earning_status'],
+            ['value' => '1']
+        );
+
+        // Signup awards are outside this attribution contract; isolate that
+        // side effect while exercising the real HTTP route and controller.
+        $coinService = \Mockery::mock(CoinService::class);
+        $coinService->shouldReceive('insertPoint')->once()->andReturnTrue();
+        $this->app->instance(CoinService::class, $coinService);
+
+        $response = $this->postJson('/api/v1/auth/sign-up', [
+            'name' => 'Referral Invitee',
+            'email' => 'referral-invitee-e2e@example.test',
+            'phone' => '8801700000199',
+            'password' => 'AleefShop-Test-Password-2027',
+            'ref_code' => 'E2E-INVITE-CODE',
+        ]);
+
+        $response->assertOk();
+
+        $invitee = User::query()->where('email', 'referral-invitee-e2e@example.test')->firstOrFail();
+        $this->assertSame((int) $referrer->id, (int) $invitee->ref_by);
+
+        $attribution = DB::table('am_referral_attributions')
+            ->where('source_key', 'customer-registration:' . $invitee->id)
+            ->first();
+
+        $this->assertNotNull($attribution, 'The real signup endpoint must create direct referral attribution.');
+        $this->assertSame('E2E-INVITE-CODE', $attribution->referral_code);
+        $this->assertSame((int) $referrer->id, (int) $attribution->referrer_id);
+        $this->assertSame((int) $invitee->id, (int) $attribution->invitee_id);
+        $this->assertSame('registered', $attribution->status);
     }
 
     public function test_one_invitation_code_can_register_multiple_distinct_invitees(): void
