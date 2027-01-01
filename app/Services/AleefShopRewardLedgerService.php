@@ -94,6 +94,7 @@ class AleefShopRewardLedgerService
     public function markSettlementReversed(int $settlementId): void
     {
         DB::table('am_reward_ledger_entries')->where('legacy_settlement_id', $settlementId)
-            ->whereNotIn('status', ['released'])->update(['status' => 'reversed', 'reversed_at' => now(), 'updated_at' => now()]);
+            ->whereNotIn('status', ['reversed'])
+            ->update(['status' => 'reversed', 'reversed_at' => now(), 'updated_at' => now()]);
     }
 }
