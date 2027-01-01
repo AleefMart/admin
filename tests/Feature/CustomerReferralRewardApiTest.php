@@ -169,9 +169,21 @@ class CustomerReferralRewardApiTest extends TestCase
             $this->assertSame(403, $exception->getStatusCode());
         }
 
-        DB::table('customer_kyc_profiles')->insert([
-            'user_id' => 10, 'status' => 'verified',
-        ]);
+        // This controller-level test uses a synthetic request user. Disable
+        // FK checks only for this isolated fixture and provide every required
+        // non-null column from the production KYC schema.
+        Schema::withoutForeignKeyConstraints(function (): void {
+            DB::table('customer_kyc_profiles')->insert([
+                'user_id' => 10,
+                'current_country_id' => 1,
+                'current_address' => 'Test current address',
+                'home_country_id' => 1,
+                'permanent_address' => 'Test permanent address',
+                'status' => 'verified',
+                'created_at' => now(),
+                'updated_at' => now(),
+            ]);
+        });
         $response = app(CustomerReferralController::class)->index($this->requestForUser(10, 'OWNCODE'));
         $this->assertSame(200, $response->getStatusCode());
     }
