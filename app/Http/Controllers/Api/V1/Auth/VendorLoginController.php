@@ -209,7 +209,7 @@ class VendorLoginController extends Controller
         // pending until a separately configured qualifying event/rule.
         if (! empty($request->refer_code) && $referBy) {
             $zoneCountry = $store->zone?->country;
-            app(\\App\\Services\\AleefShopReferralCommissionService::class)->attributeInvite(
+            app(\App\Services\AleefShopReferralCommissionService::class)->attributeInvite(
                 (string) $request->refer_code,
                 'vendor',
                 (int) $vendor->id,
