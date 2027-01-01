@@ -408,8 +408,26 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
 
-      - name: Run Laravel test suite
-        run: vendor/bin/phpunit --display-errors --display-phpunit-deprecations
+      - name: Run complete Laravel test suite (isolated test processes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t test_files < <(find tests -type f -name '*Test.php' | sort)
+          echo "Running ${#test_files[@]} PHPUnit test files against the same MariaDB schema."
+          failed=0
+          for test_file in "${test_files[@]}"; do
+            echo "::group::PHPUnit ${test_file}"
+            if ! vendor/bin/phpunit "${test_file}" --display-errors --display-phpunit-deprecations; then
+              failed=1
+              echo "::error file=${test_file}::PHPUnit test file failed"
+            fi
+            echo "::endgroup::"
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "One or more PHPUnit test files failed."
+            exit 1
+          fi
+          echo "All ${#test_files[@]} PHPUnit test files passed."
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
