@@ -115,6 +115,11 @@ class CustomerReferralRewardApiTest extends TestCase
             'ref_code' => 'E2E123',
         ]);
 
+        if (! $response->isOk()) {
+            $logPath = storage_path('logs/laravel.log');
+            $logTail = is_file($logPath) ? substr((string) file_get_contents($logPath), -12000) : 'No Laravel log file was created.';
+            fwrite(STDERR, "\\nSIGNUP E2E RESPONSE: " . $response->getContent() . "\\nSIGNUP E2E LOG TAIL: " . $logTail . "\\n");
+        }
         $response->assertOk();
 
         $invitee = User::query()->where('email', 'referral-invitee-e2e@example.test')->firstOrFail();
