@@ -26,6 +26,27 @@ class AleefShopReferralCommissionServiceTest extends TestCase
         $this->assertSame(2, DB::table('am_referral_attributions')->where('referral_code', $code)->whereNotNull('invitee_id')->count());
     }
 
+    public function test_vendor_registration_attribution_is_recorded_against_customer_inviter(): void
+    {
+        $service = app(AleefShopReferralCommissionService::class);
+        $code = $service->createInviteCode('customer', 3201, 'vendor_invite');
+        $attribution = $service->attributeInvite(
+            $code,
+            'vendor',
+            4201,
+            'vendor-registration:4201',
+            ['store_id' => 5201, 'country_code' => 'AE', 'currency_code' => 'AED']
+        );
+
+        $this->assertSame('customer', $attribution->referrer_type);
+        $this->assertSame(3201, (int) $attribution->referrer_id);
+        $this->assertSame('vendor', $attribution->invitee_type);
+        $this->assertSame(4201, (int) $attribution->invitee_id);
+        $this->assertSame('registered', $attribution->status);
+        $this->assertSame(1, DB::table('am_referral_attributions')
+            ->where('source_key', 'vendor-registration:4201')->count());
+    }
+
     public function test_ten_level_commission_is_pending_and_idempotent(): void
     {
         $service = app(AleefShopReferralCommissionService::class);
