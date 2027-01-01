@@ -93,7 +93,7 @@ class CustomerReferralRewardApiTest extends TestCase
     {
         $referrer = User::factory()->create([
             'status' => 1,
-            'ref_code' => 'E2E-INVITE-CODE',
+            'ref_code' => 'E2E123',
         ]);
 
         BusinessSetting::updateOrCreate(
@@ -112,7 +112,7 @@ class CustomerReferralRewardApiTest extends TestCase
             'email' => 'referral-invitee-e2e@example.test',
             'phone' => '8801700000199',
             'password' => 'AleefShop-Test-Password-2027',
-            'ref_code' => 'E2E-INVITE-CODE',
+            'ref_code' => 'E2E123',
         ]);
 
         $response->assertOk();
@@ -125,7 +125,7 @@ class CustomerReferralRewardApiTest extends TestCase
             ->first();
 
         $this->assertNotNull($attribution, 'The real signup endpoint must create direct referral attribution.');
-        $this->assertSame('E2E-INVITE-CODE', $attribution->referral_code);
+        $this->assertSame('E2E123', $attribution->referral_code);
         $this->assertSame((int) $referrer->id, (int) $attribution->referrer_id);
         $this->assertSame((int) $invitee->id, (int) $attribution->invitee_id);
         $this->assertSame('registered', $attribution->status);
