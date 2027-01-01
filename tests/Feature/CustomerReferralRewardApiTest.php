@@ -274,6 +274,7 @@ class CustomerReferralRewardApiTest extends TestCase
         return [
             'source_type' => 'test', 'source_id' => $id, 'reward_key' => $key,
             'beneficiary_type' => $type, 'beneficiary_id' => $beneficiaryId,
+            'idempotency_key' => 'test-reward:'.$key,
             'asset_type' => 'points', 'asset_code' => 'LOYALTY', 'amount' => 0,
             'points' => 10, 'status' => 'released', 'created_at' => now(), 'updated_at' => now(),
         ];
