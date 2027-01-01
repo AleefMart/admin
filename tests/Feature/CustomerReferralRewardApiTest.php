@@ -7,7 +7,6 @@ use App\Http\Controllers\Api\V1\CustomerRewardController;
 use App\Services\CustomerReferralAttributionService;
 use App\Models\BusinessSetting;
 use App\Models\User;
-use App\Services\CoinService;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -123,11 +122,24 @@ class CustomerReferralRewardApiTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        // Signup awards are outside this attribution contract; isolate that
-        // side effect while exercising the real HTTP route and controller.
-        $coinService = \Mockery::mock(CoinService::class);
-        $coinService->shouldReceive('insertPoint')->once()->andReturnTrue();
-        $this->app->instance(CoinService::class, $coinService);
+        // Exercise the real signup reward side effect with the legacy
+        // application configuration expected by CoinService. CI's schema-only
+        // bootstrap removes SQL seed rows, so restore only the signup fixtures.
+        DB::table('coin_setups')->insert([
+            'action' => 'signup',
+            'value' => 100,
+            'status' => 1,
+            'created_at' => now(),
+            'updated_at' => now(),
+        ]);
+        BusinessSetting::updateOrCreate(
+            ['key' => 'loyalty_point_status'],
+            ['value' => '1']
+        );
+        BusinessSetting::updateOrCreate(
+            ['key' => 'daily_coin_limit'],
+            ['value' => '0']
+        );
 
         $response = $this->postJson('/api/v1/auth/sign-up', [
             'name' => 'Referral Invitee',
