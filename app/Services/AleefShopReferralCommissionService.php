@@ -179,10 +179,10 @@ class AleefShopReferralCommissionService
      * This changes ledger state only; the payout adapter/finance approval
      * remains responsible for transferring funds to a wallet or provider.
      */
-    public function releaseEligibleCommissions(string $sourceType, int $sourceId, ?\\DateTimeInterface $at = null): int
+    public function releaseEligibleCommissions(string $sourceType, int $sourceId, ?\DateTimeInterface $at = null): int
     {
         return DB::transaction(function () use ($sourceType, $sourceId, $at) {
-            $now = $at ? \\Illuminate\\Support\\Carbon::instance($at) : now();
+            $now = $at ? \Illuminate\Support\Carbon::instance($at) : now();
             $rows = DB::table('am_commission_ledger_entries')
                 ->where('source_type', $sourceType)
                 ->where('source_id', $sourceId)
