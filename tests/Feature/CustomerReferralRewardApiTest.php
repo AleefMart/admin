@@ -22,50 +22,9 @@ class CustomerReferralRewardApiTest extends TestCase
     {
         parent::setUp();
 
-        if (! Schema::hasTable('am_referral_attributions')) {
-            Schema::create('am_referral_attributions', function (Blueprint $table): void {
-                $table->id();
-                $table->string('referral_code', 80);
-                $table->string('referrer_type', 32);
-                $table->unsignedBigInteger('referrer_id');
-                $table->string('invitee_type', 32)->nullable();
-                $table->unsignedBigInteger('invitee_id')->nullable();
-                $table->string('channel', 32)->default('invite');
-                $table->string('status', 24)->default('pending');
-                $table->unsignedBigInteger('country_id')->nullable();
-                $table->char('country_code', 2)->nullable();
-                $table->char('currency_code', 3)->nullable();
-                $table->string('source_key', 160)->unique();
-                $table->timestamp('clicked_at')->nullable();
-                $table->timestamp('registered_at')->nullable();
-                $table->timestamp('qualified_at')->nullable();
-                $table->json('attribution_snapshot')->nullable();
-                $table->timestamps();
-            });
-        }
-
-        if (! Schema::hasTable('am_reward_ledger_entries')) {
-            Schema::create('am_reward_ledger_entries', function (Blueprint $table): void {
-                $table->id();
-                $table->string('source_type', 40);
-                $table->unsignedBigInteger('source_id');
-                $table->string('reward_key', 64);
-                $table->string('beneficiary_type', 32);
-                $table->unsignedBigInteger('beneficiary_id');
-                $table->string('asset_type', 32);
-                $table->string('asset_code', 64);
-                $table->decimal('amount', 20, 4)->default(0);
-                $table->decimal('points', 24, 4)->default(0);
-                $table->char('currency_code', 3)->nullable();
-                $table->timestamp('source_completed_at')->nullable();
-                $table->timestamp('fully_paid_at')->nullable();
-                $table->timestamp('eligible_at')->nullable();
-                $table->string('status', 24)->default('pending');
-                $table->timestamp('released_at')->nullable();
-                $table->timestamp('reversed_at')->nullable();
-                $table->timestamps();
-            });
-        }
+        $this->assertTrue(Schema::hasTable('am_referral_attributions'), 'Referral attribution migration must create its production table.');
+        $this->assertTrue(Schema::hasTable('am_reward_ledger_entries'), 'Reward ledger migration must create its production table.');
+        $this->assertTrue(Schema::hasTable('customer_feature_policies'), 'Customer feature policy migration must create its production table.');
     }
 
     public function test_registration_attribution_is_created_once_and_blocks_self_referral(): void
@@ -269,20 +228,10 @@ class CustomerReferralRewardApiTest extends TestCase
 
     private function createPolicyTable(): void
     {
-        if (Schema::hasTable('customer_feature_policies')) return;
-        Schema::create('customer_feature_policies', function (Blueprint $table): void {
-            $table->id();
-            $table->string('feature_key');
-            $table->string('scope_type');
-            $table->unsignedBigInteger('scope_id')->default(0);
-            $table->string('rank_key')->nullable();
-            $table->boolean('is_enabled')->default(true);
-            $table->boolean('is_required')->default(false);
-            $table->json('configuration')->nullable();
-            $table->unsignedInteger('version')->default(1);
-            $table->timestamp('effective_at')->nullable();
-            $table->timestamps();
-        });
+        $this->assertTrue(
+            Schema::hasTable('customer_feature_policies'),
+            'Customer feature policy migration must run before policy enforcement tests.'
+        );
     }
 
     public function test_referral_api_rejects_disabled_feature_policy(): void
