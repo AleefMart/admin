@@ -206,7 +206,7 @@ class CustomerReferralRewardApiTest extends TestCase
         try {
             app(CustomerReferralController::class)->index($this->requestForUser(10, 'OWNCODE'));
             $this->fail('Disabled referral feature must be forbidden.');
-        } catch (\\Symfony\\Component\\HttpKernel\\Exception\\HttpException $exception) {
+        } catch (\Symfony\Component\HttpKernel\Exception\HttpException $exception) {
             $this->assertSame(403, $exception->getStatusCode());
         }
     }
