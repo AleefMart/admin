@@ -104,7 +104,7 @@ class CustomerReferralRewardApiTest extends TestCase
         // The CI schema baseline intentionally has no Passport personal
         // access client. Create a test-only client so the real signup route
         // can issue its normal access token without production credentials.
-        app(\\Laravel\\Passport\\ClientRepository::class)->createPersonalAccessClient(
+        app(\Laravel\Passport\ClientRepository::class)->createPersonalAccessClient(
             null,
             'AleefShop referral E2E test',
             'http://localhost',
