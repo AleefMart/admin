@@ -87,6 +87,8 @@ jobs:
           php -l app/Services/AleefShopRankProgressionService.php
           php -l app/Services/AleefShopRewardRuleService.php
           php -l app/Services/AleefShopReferralCommissionService.php
+          php -l app/Services/AleefShopGradeIncentiveService.php
+          php -l tests/Feature/AleefShopGradeIncentiveServiceTest.php
           php -l app/Http/Controllers/StorePanel/SellerRankWorkspaceController.php
           php -l routes/store_panel.php
           php -l app/Services/AleefShopRewardLedgerService.php
@@ -368,6 +370,16 @@ jobs:
 
       - name: Diagnose rank progression tests
         run: vendor/bin/phpunit tests/Feature/AleefShopRankProgressionServiceTest.php --stop-on-failure --display-errors --display-phpunit-deprecations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Diagnose ten-grade incentive ledger tests
+        run: vendor/bin/phpunit tests/Feature/AleefShopGradeIncentiveServiceTest.php --stop-on-failure --display-errors --display-phpunit-deprecations
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
