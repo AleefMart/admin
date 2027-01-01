@@ -158,7 +158,7 @@ class VendorLoginController extends Controller
             $user = User::where('ref_code', $request->refer_code)->first();
 
             if (!$user || !$user->status) {
-                response()->json(['errors' => [
+                return response()->json(['errors' => [
                     [
                         'code' => 'refer_code',
                         'message' => 'Invalid Refer Code'
@@ -202,6 +202,27 @@ class VendorLoginController extends Controller
         $store->store_business_model = 'none';
         $store->refer_by = $referBy;
         $store->save();
+
+        // Persist the real vendor-registration referral event. The invite code
+        // may belong to a customer, affiliate or other permitted referrer;
+        // attribution is immutable and idempotent, while commission remains
+        // pending until a separately configured qualifying event/rule.
+        if (! empty($request->refer_code) && $referBy) {
+            $zoneCountry = $store->zone?->country;
+            app(\\App\\Services\\AleefShopReferralCommissionService::class)->attributeInvite(
+                (string) $request->refer_code,
+                'vendor',
+                (int) $vendor->id,
+                'vendor-registration:'.(int) $vendor->id,
+                [
+                    'store_id' => (int) $store->id,
+                    'country_id' => $zoneCountry ? (int) $zoneCountry : null,
+                    'source' => 'vendor_self_registration',
+                    'vendor_id' => (int) $vendor->id,
+                ]
+            );
+        }
+
         $store->module->increment('stores_count');
         if(config('module.'.$store->module->module_type)['always_open'])
         {
