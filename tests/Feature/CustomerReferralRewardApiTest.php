@@ -101,13 +101,14 @@ class CustomerReferralRewardApiTest extends TestCase
             ['value' => '1']
         );
 
-        // The CI schema baseline intentionally has no Passport personal
-        // access client. Create a test-only client so the real signup route
-        // can issue its normal access token without production credentials.
-        app(\Laravel\Passport\ClientRepository::class)->createPersonalAccessGrantClient(
-            'AleefShop referral E2E test',
-            'users'
-        );
+        // The schema-only CI baseline retains the legacy Passport personal
+        // access client (provider NULL, personal_access_client=1). Reuse it:
+        // Passport v13 generates UUID client IDs, while this legacy production
+        // schema uses unsigned BIGINT IDs; inserting a new client would truncate.
+        $this->assertDatabaseHas('oauth_clients', [
+            'personal_access_client' => 1,
+            'revoked' => 0,
+        ]);
 
         // Signup awards are outside this attribution contract; isolate that
         // side effect while exercising the real HTTP route and controller.
