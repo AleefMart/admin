@@ -174,6 +174,80 @@ class AleefShopReferralCommissionService
         return $created;
     }
 
+    /**
+     * Release matured pending commission entries for one source event.
+     * This changes ledger state only; the payout adapter/finance approval
+     * remains responsible for transferring funds to a wallet or provider.
+     */
+    public function releaseEligibleCommissions(string $sourceType, int $sourceId, ?\\DateTimeInterface $at = null): int
+    {
+        return DB::transaction(function () use ($sourceType, $sourceId, $at) {
+            $now = $at ? \\Illuminate\\Support\\Carbon::instance($at) : now();
+            $rows = DB::table('am_commission_ledger_entries')
+                ->where('source_type', $sourceType)
+                ->where('source_id', $sourceId)
+                ->where('status', 'pending')
+                ->where(function ($query) use ($now) {
+                    $query->whereNull('eligible_at')->orWhere('eligible_at', '<=', $now);
+                })
+                ->lockForUpdate()->get();
+
+            foreach ($rows as $row) {
+                DB::table('am_commission_ledger_entries')->where('id', $row->id)->update([
+                    'status' => 'released', 'released_at' => $now, 'updated_at' => $now,
+                ]);
+                DB::table('am_reward_audit_logs')->insert([
+                    'actor_type' => 'system', 'action' => 'referral.commission.released',
+                    'subject_type' => 'commission_ledger_entry', 'subject_id' => $row->id,
+                    'country_id' => $row->country_id, 'currency_code' => $row->currency_code,
+                    'before_snapshot' => json_encode(['status' => 'pending']),
+                    'after_snapshot' => json_encode(['status' => 'released', 'amount' => $row->commission_amount]),
+                    'reason' => 'Commission eligibility matured',
+                    'created_at' => $now,
+                ]);
+            }
+
+            return $rows->count();
+        });
+    }
+
+    /**
+     * Reverse pending or released commissions for a refunded/invalid source.
+     * Released commissions are reversible and must be reconciled by finance.
+     */
+    public function reverseCommissions(string $sourceType, int $sourceId, string $reason): int
+    {
+        if (trim($reason) === '') {
+            throw ValidationException::withMessages(['reason' => 'A reversal reason is required.']);
+        }
+
+        return DB::transaction(function () use ($sourceType, $sourceId, $reason) {
+            $now = now();
+            $rows = DB::table('am_commission_ledger_entries')
+                ->where('source_type', $sourceType)
+                ->where('source_id', $sourceId)
+                ->whereIn('status', ['pending', 'released', 'held'])
+                ->lockForUpdate()->get();
+
+            foreach ($rows as $row) {
+                DB::table('am_commission_ledger_entries')->where('id', $row->id)->update([
+                    'status' => 'reversed', 'reversed_at' => $now, 'updated_at' => $now,
+                ]);
+                DB::table('am_reward_audit_logs')->insert([
+                    'actor_type' => 'system', 'action' => 'referral.commission.reversed',
+                    'subject_type' => 'commission_ledger_entry', 'subject_id' => $row->id,
+                    'country_id' => $row->country_id, 'currency_code' => $row->currency_code,
+                    'before_snapshot' => json_encode(['status' => $row->status]),
+                    'after_snapshot' => json_encode(['status' => 'reversed', 'amount' => $row->commission_amount]),
+                    'reason' => trim($reason),
+                    'created_at' => $now,
+                ]);
+            }
+
+            return $rows->count();
+        });
+    }
+
     private function assertParty(string $type, int $id): void
     {
         if (! in_array($type, ['customer', 'seller', 'vendor', 'affiliate', 'reseller', 'leader'], true) || $id < 1) {
