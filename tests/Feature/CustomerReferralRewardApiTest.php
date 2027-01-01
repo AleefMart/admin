@@ -18,7 +18,6 @@ class CustomerReferralRewardApiTest extends TestCase
         parent::setUp();
 
         Schema::dropIfExists('customer_feature_policies');
-        Schema::dropIfExists('customer_kyc_profiles');
         Schema::dropIfExists('am_referral_attributions');
         Schema::dropIfExists('am_reward_ledger_entries');
 
@@ -67,7 +66,6 @@ class CustomerReferralRewardApiTest extends TestCase
     protected function tearDown(): void
     {
         Schema::dropIfExists('customer_feature_policies');
-        Schema::dropIfExists('customer_kyc_profiles');
         Schema::dropIfExists('am_referral_attributions');
         Schema::dropIfExists('am_reward_ledger_entries');
         parent::tearDown();
@@ -150,12 +148,14 @@ class CustomerReferralRewardApiTest extends TestCase
     public function test_mandatory_kyc_blocks_customer_feature_until_verified(): void
     {
         $this->createPolicyTable();
-        Schema::create('customer_kyc_profiles', function (Blueprint $table): void {
-            $table->id();
-            $table->unsignedBigInteger('user_id');
-            $table->string('status');
-            $table->unsignedBigInteger('home_country_id')->nullable();
-        });
+        if (! Schema::hasTable('customer_kyc_profiles')) {
+            Schema::create('customer_kyc_profiles', function (Blueprint $table): void {
+                $table->id();
+                $table->unsignedBigInteger('user_id');
+                $table->string('status');
+                $table->unsignedBigInteger('home_country_id')->nullable();
+            });
+        }
         DB::table('customer_feature_policies')->insert([
             'feature_key' => 'customer.kyc', 'scope_type' => 'global', 'scope_id' => 0,
             'is_enabled' => true, 'is_required' => true, 'version' => 1,
