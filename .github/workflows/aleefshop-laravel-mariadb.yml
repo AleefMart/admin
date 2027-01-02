@@ -417,12 +417,24 @@ jobs:
           echo "Running ${#test_files[@]} PHPUnit test files against the same MariaDB schema."
           failed=0
           for test_file in "${test_files[@]}"; do
-            echo "::group::PHPUnit ${test_file}"
-            if ! vendor/bin/phpunit "${test_file}" --display-errors --display-phpunit-deprecations; then
-              failed=1
-              echo "::error file=${test_file}::PHPUnit test file failed"
+            mapfile -t test_methods < <(grep -E '^[[:space:]]*public function test[A-Za-z0-9_]*[[:space:]]*\(' "$test_file" | sed -E 's/.*public function (test[A-Za-z0-9_]*).*/\1/')
+            if [ "${#test_methods[@]}" -eq 0 ]; then
+              echo "::group::PHPUnit ${test_file}"
+              if ! vendor/bin/phpunit "${test_file}" --display-errors --display-phpunit-deprecations; then
+                failed=1
+                echo "::error file=${test_file}::PHPUnit test file failed"
+              fi
+              echo "::endgroup::"
+              continue
             fi
-            echo "::endgroup::"
+            for test_method in "${test_methods[@]}"; do
+              echo "::group::PHPUnit ${test_file}::${test_method}"
+              if ! vendor/bin/phpunit "${test_file}" --filter "^\\${test_method}$" --display-errors --display-phpunit-deprecations; then
+                failed=1
+                echo "::error file=${test_file}::PHPUnit method ${test_method} failed"
+              fi
+              echo "::endgroup::"
+            done
           done
           if [ "$failed" -ne 0 ]; then
             echo "One or more PHPUnit test files failed."
