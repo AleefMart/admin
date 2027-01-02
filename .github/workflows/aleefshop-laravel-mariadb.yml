@@ -4,9 +4,11 @@ on:
   push:
     branches:
       - aleefshop-global-multicountry-workspaces
+      - 'feature/aleefshop-reward-engine-foundation-v1'
   pull_request:
     branches:
       - mostofa-Adnan
+      - aleefshop-global-multicountry-workspaces
 
 jobs:
   laravel-mariadb:
@@ -32,12 +34,23 @@ jobs:
       - name: Set up PHP
         uses: shivammathur/setup-php@v2
         with:
-          php-version: '8.3'
+          php-version: '8.2'
           extensions: curl, json, mbstring, bcmath, gd, intl, pdo_mysql, simplexml, xml, zip, fileinfo
           coverage: none
 
       - name: Validate Composer manifest
         run: composer validate --no-check-publish --no-check-lock
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install frontend build dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Compile Tailwind and Laravel Mix assets
+        run: npm run production
 
       - name: Install dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
@@ -68,9 +81,20 @@ jobs:
           php -l app/Models/StorePanel/RestaurantOrder.php
           php -l app/Models/StorePanel/Sale.php
           php -l app/Http/Controllers/Vendor/OrderRewardSettlementController.php
+          php -l app/Http/Controllers/Api/V1/Auth/VendorLoginController.php
           php -l app/Http/Controllers/Vendor/WalletController.php
           php -l app/Http/Controllers/Admin/OrderRewardSettlementController.php
           php -l app/Services/OrderRewardSettlementService.php
+          php -l app/Services/AleefShopRankProgressionService.php
+          php -l app/Services/AleefShopRewardRuleService.php
+          php -l app/Services/AleefShopReferralCommissionService.php
+          php -l app/Services/AleefShopGradeIncentiveService.php
+          php -l tests/Feature/AleefShopGradeIncentiveServiceTest.php
+          php -l app/Http/Controllers/StorePanel/SellerRankWorkspaceController.php
+          php -l routes/store_panel.php
+          php -l app/Services/AleefShopRewardLedgerService.php
+          php -l app/Models/Order.php
+          php -l app/Http/Controllers/Admin/AleefShopRewardWorkspaceController.php
           php -l app/Services/OrderCommissionAssessmentService.php
           php -l app/Services/CoinService.php
           php -l app/Services/OrderService.php
@@ -108,6 +132,15 @@ jobs:
           php -l tests/Feature/SubscriptionManagementServiceTest.php
           php -l tests/Feature/IndependentSubscriptionEntitlementTest.php
           php -l database/migrations/2026_12_11_000001_create_order_reward_settlement_engine.php
+          php -l database/migrations/2026_12_23_000001_create_aleefshop_rank_referral_commission_engine.php
+          php -l database/migrations/2026_12_23_000002_publish_aleefshop_default_rank_ladder.php
+          php -l database/migrations/2026_12_23_000003_seed_seller_ranks_and_referral_code_index.php
+          php -l database/migrations/2026_12_23_000004_create_aleefshop_reward_rule_and_ledger_engine.php
+          php -l database/migrations/2026_12_23_000005_add_fully_paid_at_to_orders.php
+          php -l tests/Feature/AleefShopRankProgressionServiceTest.php
+          php -l tests/Feature/AleefShopReferralCommissionServiceTest.php
+          php -l tests/Feature/AleefShopRewardRuleServiceTest.php
+          php -l tests/Feature/AleefShopRewardLedgerServiceTest.php
           php -l database/migrations/2026_12_11_000002_create_independent_subscription_engine.php
           php -l database/migrations/2026_12_11_000003_seed_subscription_component_registry.php
           php -l database/migrations/2026_12_11_000004_add_reward_settlement_dispatch_tracking.php
@@ -254,6 +287,18 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
 
+      - name: Verify AleefShop Rank and Reward workspace routes
+        run: |
+          php artisan route:list --name=aleefshop-rewards
+          php artisan route:list --name=store-panel.rank-workspace
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
       - name: Verify Master Admin commercial agreement routes
         run: php artisan route:list --name=commercial-agreements
         env:
@@ -314,8 +359,88 @@ jobs:
           DB_USERNAME: root
           DB_PASSWORD: root
 
-      - name: Run Laravel test suite
-        run: php artisan test
+      - name: Diagnose customer referral and reward API tests
+        run: vendor/bin/phpunit tests/Feature/CustomerReferralRewardApiTest.php --stop-on-failure --display-errors --display-phpunit-deprecations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Diagnose rank progression tests
+        run: vendor/bin/phpunit tests/Feature/AleefShopRankProgressionServiceTest.php --stop-on-failure --display-errors --display-phpunit-deprecations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Diagnose ten-grade incentive ledger tests
+        run: vendor/bin/phpunit tests/Feature/AleefShopGradeIncentiveServiceTest.php --stop-on-failure --display-errors --display-phpunit-deprecations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Diagnose ten-level referral commission tests
+        run: vendor/bin/phpunit tests/Feature/AleefShopReferralCommissionServiceTest.php --stop-on-failure --display-errors --display-phpunit-deprecations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Diagnose reward ledger mirror tests
+        run: vendor/bin/phpunit tests/Feature/AleefShopRewardLedgerServiceTest.php --stop-on-failure --display-errors --display-phpunit-deprecations
+        env:
+          DB_CONNECTION: mysql
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: aleefmart
+          DB_USERNAME: root
+          DB_PASSWORD: root
+
+      - name: Run complete Laravel test suite (isolated test processes)
+        shell: bash
+        run: |
+          set -euo pipefail
+          mapfile -t test_files < <(find tests -type f -name '*Test.php' | sort)
+          echo "Running ${#test_files[@]} PHPUnit test files against the same MariaDB schema."
+          failed=0
+          for test_file in "${test_files[@]}"; do
+            mapfile -t test_methods < <(grep -E '^[[:space:]]*public function test[A-Za-z0-9_]*[[:space:]]*\(' "$test_file" | sed -E 's/.*public function (test[A-Za-z0-9_]*).*/\1/')
+            if [ "${#test_methods[@]}" -eq 0 ]; then
+              echo "::group::PHPUnit ${test_file}"
+              if ! vendor/bin/phpunit "${test_file}" --display-errors --display-phpunit-deprecations; then
+                failed=1
+                echo "::error file=${test_file}::PHPUnit test file failed"
+              fi
+              echo "::endgroup::"
+              continue
+            fi
+            for test_method in "${test_methods[@]}"; do
+              echo "::group::PHPUnit ${test_file}::${test_method}"
+              if ! vendor/bin/phpunit "${test_file}" --filter "${test_method}" --display-errors --display-phpunit-deprecations; then
+                failed=1
+                echo "::error file=${test_file}::PHPUnit method ${test_method} failed"
+              fi
+              echo "::endgroup::"
+            done
+          done
+          if [ "$failed" -ne 0 ]; then
+            echo "One or more PHPUnit test files failed."
+            exit 1
+          fi
+          echo "All isolated PHPUnit test methods completed without failures."
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1

@@ -348,6 +348,15 @@ Route::group(['namespace' => 'Api\V1', 'middleware'=>'localization'], function (
             Route::post('external-update-data', 'CustomerController@externalUpdateCustomer')->withoutMiddleware(['auth:api','module-check']);
             Route::get('notifications', 'NotificationController@get_notifications');
             Route::get('info', 'CustomerController@info');
+            Route::get('rank/progress', 'CustomerRankController@progress');
+            Route::get('features', 'CustomerFeatureController@index');
+            Route::get('referrals', 'CustomerReferralController@index');
+            Route::get('rewards', 'CustomerRewardController@index');
+            Route::get('kyc/feature-policy', 'CustomerKycController@featurePolicy');
+            Route::get('kyc/countries', 'CustomerKycController@countries');
+            Route::get('kyc', 'CustomerKycController@show');
+            Route::get('kyc/history', 'CustomerKycController@history');
+            Route::post('kyc', 'CustomerKycController@submit');
             
             Route::get('update-zone', 'CustomerController@update_zone');
             Route::post('update-profile', 'CustomerController@update_profile');

@@ -20,6 +20,7 @@ class ConversationController extends Controller
 {
     public function messages_store(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.messages');
         if ($request->has('image')) {
             $image_name=[];
             foreach($request->file('image') as $key=>$img)
@@ -249,6 +250,7 @@ class ConversationController extends Controller
 
     public function conversations(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.messages');
         $limit = $request['limit']??10;
         $offset = $request['offset']??1;
 
@@ -290,6 +292,7 @@ class ConversationController extends Controller
 
     public function search_conversations(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.messages');
         $validator = Validator::make($request->all(), [
             'name' => 'required'
         ]);
@@ -341,6 +344,7 @@ class ConversationController extends Controller
 
     public function messages(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.messages');
         $limit = $request['limit']??10;
         $offset = $request['offset']??1;
 

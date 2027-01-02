@@ -41,6 +41,25 @@ Route::group(['namespace' => 'Admin', 'as' => 'admin.'], function () {
         Route::post('remove_image', 'BusinessSettingsController@remove_image')->name('remove_image');
         Route::get('system-currency', 'SystemController@system_currency')->name('system_currency');
         
+        // Customer feature policies: global, country, rank and individual-user controls.
+        Route::get('business-settings/customer-feature-policies/customers/search', 'CustomerFeaturePolicyController@searchCustomers')
+            ->middleware('module:settings')->name('business-settings.customer-feature-policies.customers.search');
+        Route::get('business-settings/customer-feature-policies', 'CustomerFeaturePolicyController@index')
+            ->middleware('module:settings')->name('business-settings.customer-feature-policies.index');
+        Route::post('business-settings/customer-feature-policies', 'CustomerFeaturePolicyController@store')
+            ->middleware('module:settings')->name('business-settings.customer-feature-policies.store');
+
+        // Customer KYC review is restricted to Global Super Admin and settings capability.
+        Route::get('business-settings/customer-kyc', 'CustomerKycReviewController@index')
+            ->middleware('module:settings')
+            ->name('business-settings.customer-kyc.index');
+        Route::post('business-settings/customer-kyc/{profile}/verify', 'CustomerKycReviewController@verify')
+            ->whereNumber('profile')->middleware('module:settings')
+            ->name('business-settings.customer-kyc.verify');
+        Route::post('business-settings/customer-kyc/{profile}/reject', 'CustomerKycReviewController@reject')
+            ->whereNumber('profile')->middleware('module:settings')
+            ->name('business-settings.customer-kyc.reject');
+
         // AleefShop Global Multi-Country Control Plane (Super Admin only).
         Route::get('business-settings/platform-workspaces', 'PlatformWorkspaceController@index')
             ->middleware('module:settings')
@@ -953,3 +972,22 @@ Route::prefix('store-erp')->name('admin.store-panel.')->middleware(['admin', 'cu
     Route::post('/stores/{store}/open', [\App\Http\Controllers\Admin\StorePanel\ModuleStoreController::class, 'openLegacyStore'])->name('open');
     Route::post('/leave', [\App\Http\Controllers\Admin\StorePanel\ModuleStoreController::class, 'leave'])->name('leave');
 });
+
+/* AleefShop Rank, Referral and Reward Workspace */
+Route::prefix('business-settings/aleefshop-rewards')
+    ->name('admin.business-settings.aleefshop-rewards.')
+    ->middleware(['admin', 'current-module', 'country-currency', 'module:settings'])
+    ->group(function (): void {
+        Route::get('/', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'index'])->name('index');
+        Route::post('/requirements', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'saveRequirementDraft'])->name('requirements.store');
+        Route::post('/reward-rules', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'saveRewardRuleDraft'])->name('reward-rules.store');
+        Route::post('/reward-rules/{version}/{action}', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'rewardRuleAction'])
+            ->whereNumber('version')->whereIn('action', ['submit', 'review', 'approve', 'publish'])->name('reward-rules.action');
+        Route::post('/requirements/{version}/{action}', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'requirementAction'])
+            ->whereNumber('version')->whereIn('action', ['submit', 'review', 'approve', 'publish'])->name('requirements.action');
+        Route::post('/ranks/{history}/verify', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'verifyRank'])->whereNumber('history')->name('ranks.verify');
+        Route::post('/ranks/{history}/approve', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'approveRank'])->whereNumber('history')->name('ranks.approve');
+        Route::post('/vendor-referral-payouts', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'createVendorReferralPayout'])->name('vendor-referral-payouts.store');
+        Route::post('/vendor-referral-payouts/{batch}/approve', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'approveVendorReferralPayout'])->whereNumber('batch')->name('vendor-referral-payouts.approve');
+        Route::post('/vendor-referral-payouts/{batch}/confirm-paid', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'confirmVendorReferralPayout'])->whereNumber('batch')->name('vendor-referral-payouts.confirm-paid');
+    });

@@ -24,6 +24,7 @@ class WalletController extends Controller
 {
     public function transactions(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.wallet');
         $validator = Validator::make($request->all(), [
             'limit' => 'required',
             'offset' => 'required',
@@ -62,6 +63,7 @@ class WalletController extends Controller
 
     public function add_fund(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.wallet');
         $validator = Validator::make($request->all(), [
             'amount' => 'required|numeric|min:1',
             'payment_method' => 'required',
@@ -138,8 +140,9 @@ class WalletController extends Controller
 
     }
 
-    public function get_bonus()
+    public function get_bonus(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.wallet');
         $bonuses = WalletBonus::Active()->Running()->latest()->get();
         return response()->json($bonuses ?? [], 200);
     }
@@ -148,6 +151,7 @@ class WalletController extends Controller
 
     public function transferMartToDrivemondWallet(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.wallet');
         $validator = Validator::make($request->all(), [
             'amount' => 'required|numeric|min:1',
         ]);
@@ -230,6 +234,7 @@ class WalletController extends Controller
 
     public function transferMartFromDrivemondWallet(Request $request)
     {
+        app(\App\Services\CustomerFeatureAccess::class)->assertEnabled($request, 'customer.wallet');
         $validator = Validator::make($request->all(), [
             'currency' => 'required',
             'amount' => 'required',
