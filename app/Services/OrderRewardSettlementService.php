@@ -108,6 +108,7 @@ class OrderRewardSettlementService
 
             $this->captureLegacyOrderEntries($settlementId, (int) $order->id);
             app(OrderCommissionAssessmentService::class)->assess('order', $order, $settlementId);
+            app(AleefShopReferralCommissionService::class)->assessCompletedVendorReferralOrder($order, $eligibleAt);
             app(AleefShopRewardLedgerService::class)->syncLegacySettlement($settlementId);
 
             if (Schema::hasTable('aleefshop_order_financial_settlements')) {
