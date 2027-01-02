@@ -429,7 +429,7 @@ jobs:
             fi
             for test_method in "${test_methods[@]}"; do
               echo "::group::PHPUnit ${test_file}::${test_method}"
-              if ! vendor/bin/phpunit "${test_file}" --filter "^\\${test_method}$" --display-errors --display-phpunit-deprecations; then
+              if ! vendor/bin/phpunit "${test_file}" --filter "${test_method}" --display-errors --display-phpunit-deprecations; then
                 failed=1
                 echo "::error file=${test_file}::PHPUnit method ${test_method} failed"
               fi
@@ -440,7 +440,7 @@ jobs:
             echo "One or more PHPUnit test files failed."
             exit 1
           fi
-          echo "All ${#test_files[@]} PHPUnit test files passed."
+          echo "All isolated PHPUnit test methods completed without failures."
         env:
           DB_CONNECTION: mysql
           DB_HOST: 127.0.0.1
