@@ -218,7 +218,7 @@ class AleefShopRewardWorkspaceController extends Controller
         return back()->with('success', 'Rank evidence verified. It still requires separate approval.');
     }
 
-    public function createVendorReferralPayout(Request $request, \\App\\Services\\VendorReferralPayoutService $payouts)
+    public function createVendorReferralPayout(Request $request, \App\Services\VendorReferralPayoutService $payouts)
     {
         $this->authorizeMaster();
         $data = $request->validate([
@@ -233,7 +233,7 @@ class AleefShopRewardWorkspaceController extends Controller
         return back()->with('success', 'Vendor referral payout draft #'.$batch.' created. Separate Finance approval is required.');
     }
 
-    public function approveVendorReferralPayout(Request $request, int $batch, \\App\\Services\\VendorReferralPayoutService $payouts)
+    public function approveVendorReferralPayout(Request $request, int $batch, \App\Services\VendorReferralPayoutService $payouts)
     {
         $this->authorizeMaster();
         $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']]);
@@ -245,7 +245,7 @@ class AleefShopRewardWorkspaceController extends Controller
         return back()->with('success', 'Vendor referral payout batch approved.');
     }
 
-    public function confirmVendorReferralPayout(Request $request, int $batch, \\App\\Services\\VendorReferralPayoutService $payouts)
+    public function confirmVendorReferralPayout(Request $request, int $batch, \App\Services\VendorReferralPayoutService $payouts)
     {
         $this->authorizeMaster();
         $data = $request->validate([
