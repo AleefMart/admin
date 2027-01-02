@@ -987,4 +987,7 @@ Route::prefix('business-settings/aleefshop-rewards')
             ->whereNumber('version')->whereIn('action', ['submit', 'review', 'approve', 'publish'])->name('requirements.action');
         Route::post('/ranks/{history}/verify', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'verifyRank'])->whereNumber('history')->name('ranks.verify');
         Route::post('/ranks/{history}/approve', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'approveRank'])->whereNumber('history')->name('ranks.approve');
+        Route::post('/vendor-referral-payouts', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'createVendorReferralPayout'])->name('vendor-referral-payouts.store');
+        Route::post('/vendor-referral-payouts/{batch}/approve', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'approveVendorReferralPayout'])->whereNumber('batch')->name('vendor-referral-payouts.approve');
+        Route::post('/vendor-referral-payouts/{batch}/confirm-paid', [\App\Http\Controllers\Admin\AleefShopRewardWorkspaceController::class, 'confirmVendorReferralPayout'])->whereNumber('batch')->name('vendor-referral-payouts.confirm-paid');
     });
