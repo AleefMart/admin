@@ -100,13 +100,13 @@ class AleefShopReferralCommissionServiceTest extends TestCase
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        $payouts = app(\\App\\Services\\VendorReferralPayoutService::class);
+        $payouts = app(\App\Services\VendorReferralPayoutService::class);
         $batchId = $payouts->createDraftBatch('AED', 2, 101);
 
         try {
             $payouts->approveBatch($batchId, 101, 'Cannot self approve');
             $this->fail('Batch creator must not approve their own payout.');
-        } catch (\\RuntimeException $exception) {
+        } catch (\RuntimeException $exception) {
             $this->assertStringContainsString('cannot approve', $exception->getMessage());
         }
 
