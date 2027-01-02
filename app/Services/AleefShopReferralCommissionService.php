@@ -87,6 +87,82 @@ class AleefShopReferralCommissionService
         });
     }
 
+    /**
+     * Assess the direct vendor-referral commission from a real, completed order.
+     * The vendor/store and inviter are resolved from persisted attribution;
+     * rates, country/currency overrides and effective dates come only from an
+     * approved/published Master Admin commission rule.
+     */
+    public function assessCompletedVendorReferralOrder(\\App\\Models\\Order $order, ?\\DateTimeInterface $eligibleAt = null): array
+    {
+        if ((string) $order->order_status !== 'delivered' || (string) $order->payment_status !== 'paid') {
+            return [];
+        }
+
+        $store = DB::table('stores')->where('id', (int) $order->store_id)->first();
+        $vendorId = (int) ($store->vendor_id ?? 0);
+        if ($vendorId < 1) return [];
+
+        $attribution = DB::table('am_referral_attributions')
+            ->where('invitee_type', 'vendor')
+            ->where('invitee_id', $vendorId)
+            ->whereIn('status', ['registered', 'qualified'])
+            ->orderByDesc('id')->first();
+        if (!$attribution) return [];
+
+        $sourceKey = (string) $attribution->source_key;
+        if ($attribution->status !== 'qualified') {
+            $attribution = $this->qualifyInvite($sourceKey, 'vendor_first_completed_order:'.(int) $order->id, [
+                'order_id' => (int) $order->id,
+                'store_id' => (int) $order->store_id,
+                'vendor_id' => $vendorId,
+                'order_amount' => (float) $order->order_amount,
+            ]);
+        }
+
+        $currency = strtoupper(substr((string) ($order->currency_code ?: $store->currency_code ?: config('currency.default', 'BDT')), 0, 3));
+        $countryId = $attribution->country_id ? (int) $attribution->country_id : null;
+        $countryCode = $attribution->country_code ? strtoupper((string) $attribution->country_code) : null;
+        if (!$countryId && !empty($store->zone_id) && \\Illuminate\\Support\\Facades\\Schema::hasTable('zones')) {
+            $countryId = (int) (DB::table('zones')->where('id', (int) $store->zone_id)->value('country') ?: 0) ?: null;
+        }
+        if (!$countryCode && $countryId && \\Illuminate\\Support\\Facades\\Schema::hasTable('countries')) {
+            $countryCode = strtoupper((string) (DB::table('countries')->where('id', $countryId)->value('iso2') ?: '')) ?: null;
+        }
+
+        $ruleQuery = DB::table('am_commission_rule_versions')
+            ->where('rule_key', 'vendor_referral')
+            ->where('status', 'published')
+            ->whereNotNull('published_at')
+            ->whereNotNull('effective_at')
+            ->where('effective_at', '<=', now())
+            ->where(function ($query) use ($currency) {
+                $query->whereNull('currency_code')->orWhere('currency_code', $currency);
+            });
+        if ($countryId) {
+            $ruleQuery->where(function ($query) use ($countryId) {
+                $query->whereNull('country_id')->orWhere('country_id', $countryId);
+            });
+        }
+        $rule = $ruleQuery
+            ->orderByRaw('CASE WHEN country_id = ? THEN 1 ELSE 0 END DESC', [$countryId ?? 0])
+            ->orderByRaw('CASE WHEN currency_code = ? THEN 1 ELSE 0 END DESC', [$currency])
+            ->orderByDesc('effective_at')->orderByDesc('version')->first();
+        if (!$rule) return [];
+
+        return $this->recordFromPublishedRule(
+            (int) $rule->id,
+            'order',
+            (int) $order->id,
+            (float) $order->order_amount,
+            $currency,
+            [['type' => $attribution->referrer_type, 'id' => (int) $attribution->referrer_id]],
+            $countryId,
+            $countryCode,
+            $eligibleAt
+        );
+    }
+
     public function recordFromPublishedRule(
         int $ruleVersionId, string $sourceType, int $sourceId, float $baseAmount,
         string $currencyCode, array $uplines, ?int $countryId = null,
