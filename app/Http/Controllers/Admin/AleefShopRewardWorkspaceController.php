@@ -218,6 +218,49 @@ class AleefShopRewardWorkspaceController extends Controller
         return back()->with('success', 'Rank evidence verified. It still requires separate approval.');
     }
 
+    public function createVendorReferralPayout(Request $request, \\App\\Services\\VendorReferralPayoutService $payouts)
+    {
+        $this->authorizeMaster();
+        $data = $request->validate([
+            'currency_code' => ['required', 'string', 'size:3'],
+            'country_id' => ['nullable', 'integer', 'exists:countries,id'],
+        ]);
+        try {
+            $batch = $payouts->createDraftBatch(strtoupper($data['currency_code']), $data['country_id'] ?? null, (int) auth('admin')->id());
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['vendor_referral_payout' => $exception->getMessage()]);
+        }
+        return back()->with('success', 'Vendor referral payout draft #'.$batch.' created. Separate Finance approval is required.');
+    }
+
+    public function approveVendorReferralPayout(Request $request, int $batch, \\App\\Services\\VendorReferralPayoutService $payouts)
+    {
+        $this->authorizeMaster();
+        $data = $request->validate(['reason' => ['required', 'string', 'min:5', 'max:1000']]);
+        try {
+            $payouts->approveBatch($batch, (int) auth('admin')->id(), $data['reason']);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['vendor_referral_payout' => $exception->getMessage()]);
+        }
+        return back()->with('success', 'Vendor referral payout batch approved.');
+    }
+
+    public function confirmVendorReferralPayout(Request $request, int $batch, \\App\\Services\\VendorReferralPayoutService $payouts)
+    {
+        $this->authorizeMaster();
+        $data = $request->validate([
+            'provider' => ['required', 'string', 'max:48'],
+            'provider_reference' => ['required', 'string', 'max:120'],
+            'response_snapshot' => ['nullable', 'array'],
+        ]);
+        try {
+            $count = $payouts->confirmPaid($batch, (int) auth('admin')->id(), $data['provider'], $data['provider_reference'], $data['response_snapshot'] ?? []);
+        } catch (RuntimeException $exception) {
+            return back()->withErrors(['vendor_referral_payout' => $exception->getMessage()]);
+        }
+        return back()->with('success', $count.' vendor referral commission payout item(s) marked paid.');
+    }
+
     public function approveRank(Request $request, int $history, AleefShopRankProgressionService $ranks)
     {
         $this->authorizeMaster();
