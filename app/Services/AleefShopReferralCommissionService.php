@@ -93,7 +93,7 @@ class AleefShopReferralCommissionService
      * rates, country/currency overrides and effective dates come only from an
      * approved/published Master Admin commission rule.
      */
-    public function assessCompletedVendorReferralOrder(\\App\\Models\\Order $order, ?\\DateTimeInterface $eligibleAt = null): array
+    public function assessCompletedVendorReferralOrder(\App\Models\Order $order, ?\DateTimeInterface $eligibleAt = null): array
     {
         if ((string) $order->order_status !== 'delivered' || (string) $order->payment_status !== 'paid') {
             return [];
@@ -123,10 +123,10 @@ class AleefShopReferralCommissionService
         $currency = strtoupper(substr((string) ($order->currency_code ?: $store->currency_code ?: config('currency.default', 'BDT')), 0, 3));
         $countryId = $attribution->country_id ? (int) $attribution->country_id : null;
         $countryCode = $attribution->country_code ? strtoupper((string) $attribution->country_code) : null;
-        if (!$countryId && !empty($store->zone_id) && \\Illuminate\\Support\\Facades\\Schema::hasTable('zones')) {
+        if (!$countryId && !empty($store->zone_id) && \Illuminate\Support\Facades\Schema::hasTable('zones')) {
             $countryId = (int) (DB::table('zones')->where('id', (int) $store->zone_id)->value('country') ?: 0) ?: null;
         }
-        if (!$countryCode && $countryId && \\Illuminate\\Support\\Facades\\Schema::hasTable('countries')) {
+        if (!$countryCode && $countryId && \Illuminate\Support\Facades\Schema::hasTable('countries')) {
             $countryCode = strtoupper((string) (DB::table('countries')->where('id', $countryId)->value('iso2') ?: '')) ?: null;
         }
 
