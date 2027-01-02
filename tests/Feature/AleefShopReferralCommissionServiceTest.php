@@ -72,7 +72,7 @@ class AleefShopReferralCommissionServiceTest extends TestCase
             'created_at' => now(), 'updated_at' => now(),
         ]);
 
-        $order = new \\App\\Models\\Order([
+        $order = new \App\Models\Order([
             'id' => 6301, 'store_id' => 5301, 'order_status' => 'delivered',
             'payment_status' => 'paid', 'order_amount' => 200.00, 'currency_code' => 'AED',
         ]);
