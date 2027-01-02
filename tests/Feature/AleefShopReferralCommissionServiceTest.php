@@ -47,6 +47,47 @@ class AleefShopReferralCommissionServiceTest extends TestCase
             ->where('source_key', 'vendor-registration:4201')->count());
     }
 
+    public function test_completed_vendor_order_posts_pending_commission_from_published_country_rule(): void
+    {
+        $service = app(AleefShopReferralCommissionService::class);
+        $code = $service->createInviteCode('customer', 3301, 'vendor_invite');
+        $service->attributeInvite($code, 'vendor', 4301, 'vendor-registration:4301', [
+            'store_id' => 5301, 'country_id' => 2, 'country_code' => 'AE', 'currency_code' => 'AED',
+        ]);
+
+        DB::table('stores')->insert([
+            'id' => 5301, 'vendor_id' => 4301, 'zone_id' => 0, 'currency_code' => 'AED',
+            'name' => 'Referral Test Store', 'phone' => '0000000000', 'email' => 'referral-test@example.invalid',
+            'address' => 'Test', 'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $ruleId = DB::table('am_commission_rule_versions')->insertGetId([
+            'rule_key' => 'vendor_referral', 'commission_type' => 'vendor_referral',
+            'scope_type' => 'country', 'scope_id' => 2, 'country_id' => 2, 'country_code' => 'AE',
+            'currency_code' => 'AED', 'version' => 1, 'status' => 'published',
+            'commission_config' => json_encode(['level_rates' => [1 => 5.0]]),
+            'max_levels' => 1, 'created_by' => 1, 'approved_by' => 2,
+            'effective_at' => now()->subMinute(), 'published_at' => now()->subMinute(),
+            'change_reason' => 'Test published vendor referral rule',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $order = new \\App\\Models\\Order([
+            'id' => 6301, 'store_id' => 5301, 'order_status' => 'delivered',
+            'payment_status' => 'paid', 'order_amount' => 200.00, 'currency_code' => 'AED',
+        ]);
+        $keys = $service->assessCompletedVendorReferralOrder($order, now()->addDays(7));
+
+        $this->assertCount(1, $keys);
+        $entry = DB::table('am_commission_ledger_entries')->where('source_id', 6301)->first();
+        $this->assertNotNull($entry);
+        $this->assertSame($ruleId, (int) $entry->commission_rule_version_id);
+        $this->assertSame('customer', $entry->beneficiary_type);
+        $this->assertSame(3301, (int) $entry->beneficiary_id);
+        $this->assertEquals(10.0, (float) $entry->commission_amount);
+        $this->assertSame('pending', $entry->status);
+    }
+
     public function test_ten_level_commission_is_pending_and_idempotent(): void
     {
         $service = app(AleefShopReferralCommissionService::class);
