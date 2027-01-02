@@ -88,6 +88,39 @@ class AleefShopReferralCommissionServiceTest extends TestCase
         $this->assertSame('pending', $entry->status);
     }
 
+    public function test_vendor_referral_payout_requires_separate_approver_and_records_paid_provider_reference(): void
+    {
+        $entryId = DB::table('am_commission_ledger_entries')->insertGetId([
+            'commission_rule_version_id' => null, 'source_type' => 'order', 'source_id' => 880090,
+            'commission_type' => 'vendor_referral', 'level' => 1,
+            'beneficiary_type' => 'customer', 'beneficiary_id' => 3309,
+            'base_amount' => 200, 'rate_percent' => 5, 'commission_amount' => 10,
+            'currency_code' => 'AED', 'country_id' => 2, 'country_code' => 'AE',
+            'status' => 'released', 'idempotency_key' => 'test:vendor-referral:payout:880090',
+            'created_at' => now(), 'updated_at' => now(),
+        ]);
+
+        $payouts = app(\\App\\Services\\VendorReferralPayoutService::class);
+        $batchId = $payouts->createDraftBatch('AED', 2, 101);
+
+        try {
+            $payouts->approveBatch($batchId, 101, 'Cannot self approve');
+            $this->fail('Batch creator must not approve their own payout.');
+        } catch (\\RuntimeException $exception) {
+            $this->assertStringContainsString('cannot approve', $exception->getMessage());
+        }
+
+        $payouts->approveBatch($batchId, 202, 'Finance reviewed source and beneficiary');
+        $this->assertSame('approved', DB::table('am_vendor_referral_payout_batches')->where('id', $batchId)->value('status'));
+        $this->assertSame(1, $payouts->confirmPaid($batchId, 303, 'bank_transfer', 'BANK-REF-880090', ['verified' => true]));
+        $this->assertSame('paid', DB::table('am_commission_ledger_entries')->where('id', $entryId)->value('status'));
+        $this->assertDatabaseHas('am_vendor_referral_payout_items', [
+            'batch_id' => $batchId, 'commission_entry_id' => $entryId,
+            'status' => 'paid', 'provider_reference' => 'BANK-REF-880090',
+        ]);
+        $this->assertSame('paid', DB::table('am_vendor_referral_payout_batches')->where('id', $batchId)->value('status'));
+    }
+
     public function test_ten_level_commission_is_pending_and_idempotent(): void
     {
         $service = app(AleefShopReferralCommissionService::class);
